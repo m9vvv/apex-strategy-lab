@@ -4,11 +4,11 @@
 
 Responsive browser lab, eight editable dry race presets, deterministic lap simulation, three compounds, nonlinear degradation, fuel mass and consumption, pit service, manual comparisons, exact one- and two-stop search, telemetry, stint timelines, Catalunya snapshot, local saves and model tests.
 
-## Phase 2 • Live race strategist — planned
+## Phase 2 • Live race strategist — implemented
 
-- Add a race state, competitor policies, pace variation, timing tower, gaps, positions, lap/event stepping, pit now or extend, pace selection, fuel saving and tire preservation.
-- Model dirty air, traffic, probabilistic passing and circuit difficulty. Compare undercut and overcut with opponent pit timing. Revisit Catalunya with P6 traffic.
-- Extend editable profiles with custom circuits, sector characteristics, track evolution and sensitivity settings.
+- Live race state, competitor policies, pace variation, timing tower, gaps, positions, lap/event stepping, pit now or extend, pace selection, fuel saving and tire preservation.
+- Seeded dirty air and passing model, Catalunya P6 traffic and matched pit-window comparisons against an identified rival.
+- Custom circuit profiles, sector grip gains, passing difficulty and traffic intensity. Stats beside Telemetry in both views.
 
 ## Phase 3 • Dynamic conditions — planned
 

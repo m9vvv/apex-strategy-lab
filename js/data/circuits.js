@@ -100,3 +100,11 @@ export const circuits = [
   severity,
   path,
 }));
+
+// A named profile reuses an existing preset as an editable starting point.
+export function circuitName(race) {
+  return race.profile || circuits[race.track].name;
+}
+export function lengthKm(race) {
+  return race.km ?? circuits[race.track].km;
+}

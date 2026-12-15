@@ -10,6 +10,7 @@ export function clock(seconds) {
   );
 }
 const units = {
+  gap: "s",
   remaining: "kg",
   condition: "%",
   time: "min",

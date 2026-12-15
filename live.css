@@ -1,0 +1,529 @@
+/* Analysis tabs are shared by pre-race and live telemetry. */
+.views,
+.scrub,
+.statControls,
+.modes,
+.steps,
+.box,
+.steps > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.views button {
+  background: transparent;
+  border: 0;
+  padding: 0 7px;
+  color: var(--sub);
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 0;
+  min-height: 42px;
+}
+.views button[aria-pressed="true"] {
+  color: var(--cyan);
+  box-shadow: inset 0 -2px var(--cyan);
+}
+.telemetry .heading {
+  flex-wrap: wrap;
+  padding-block: 10px;
+}
+.numbers,
+.panel {
+  padding: var(--pad);
+}
+.numbers {
+  padding-top: 10px;
+}
+.statControls {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.statControls label:first-child {
+  min-width: 128px;
+}
+.statControls label:last-child {
+  flex: 1;
+  min-width: 190px;
+}
+.scrub,
+.statControls select,
+#live select {
+  margin-top: 5px;
+}
+.scrub input[type="range"] {
+  background: none;
+  border: none;
+  accent-color: var(--cyan);
+  appearance: auto;
+  min-width: 40px;
+  padding: 0;
+  cursor: pointer;
+}
+.scrub output {
+  min-width: 38px;
+  color: var(--cyan);
+}
+.scrub button {
+  font-size: 17px;
+  padding: 0;
+  min-width: 38px;
+}
+.statGroups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+}
+.statGroups strong {
+  font-size: 15px;
+}
+.statGroups dl {
+  margin: 8px 0 0;
+}
+.statGroups dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+dt,
+.caption {
+  color: var(--sub);
+}
+dd {
+  margin: 0;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.formula {
+  background: var(--input);
+  padding: 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.formula b,
+.verdict,
+#controlStatus,
+#log b {
+  color: var(--cyan);
+}
+.caption {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.numbers p,
+#preview p,
+#paceHint,
+#pitHint {
+  margin-top: 10px;
+}
+#dashboard {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px 0;
+  padding: 19px 0;
+}
+#dashboard > div {
+  display: grid;
+  padding: 0 var(--pad);
+  gap: 5px;
+  border-left: 1px solid var(--line);
+}
+#dashboard > div:first-child {
+  border: none;
+}
+#dashboard strong {
+  font-size: clamp(19px, 1.7vw, 25px);
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+.pitwall,
+.station {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+.pitwall {
+  grid-template-columns: minmax(420px, 0.82fr) minmax(0, 1.18fr);
+  margin: 18px 0;
+}
+.station > section,
+.panel,
+.steps > div {
+  min-width: 0;
+}
+#live button,
+#live select {
+  min-height: 41px;
+}
+#live select,
+.statControls select {
+  appearance: auto;
+}
+#controlStatus {
+  font-size: 13px;
+}
+#planNote {
+  margin-bottom: 14px;
+  font-weight: 550;
+}
+.modes {
+  gap: 4px;
+  background: var(--input);
+  padding: 4px;
+  border-radius: 9px;
+}
+.modes button {
+  flex: 1;
+  font-size: 12px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--sub);
+}
+.modes [aria-pressed="true"] {
+  color: var(--cyan);
+  background: #1b3541;
+}
+.steps {
+  margin: 18px 0;
+  justify-content: space-between;
+}
+.steps > div {
+  gap: 0;
+}
+#countLaps {
+  width: 54px;
+  border-radius: 7px 0 0 7px;
+  padding: 0 5px;
+  text-align: center;
+}
+#multi {
+  border-radius: 0 7px 7px 0;
+}
+.steps button {
+  padding: 0 12px;
+  flex: 1;
+}
+.box {
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.box > * {
+  flex: 1;
+}
+#box {
+  background: #302918;
+  border-color: #735930;
+  color: #ffd073;
+}
+#box:hover {
+  background: #473921;
+}
+#warning:not(:empty) {
+  margin-top: 12px;
+}
+#preview {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.verdict {
+  display: block;
+  font-size: 16px;
+  margin: 12px 0 5px;
+}
+#tower,
+.scroll,
+#log {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#tower {
+  max-height: 565px;
+}
+#tower th {
+  position: sticky;
+  top: 0;
+  background: #10151c;
+}
+#tower td,
+#tower th,
+#preview td,
+#preview th {
+  padding: 11px 9px;
+}
+#preview td,
+#preview th {
+  padding: 8px 4px;
+}
+#tower :is(td, th):nth-child(2) {
+  text-align: left;
+  font-weight: 650;
+}
+#tower table {
+  font-size: 12px;
+}
+#tower td:first-child,
+#tower th:first-child {
+  padding-left: 16px;
+}
+.you {
+  background: #11303c;
+  color: var(--cyan);
+  box-shadow: inset 3px 0 var(--cyan);
+}
+#log {
+  max-height: 230px;
+}
+#log div {
+  display: flex;
+  gap: 14px;
+  padding: 12px var(--pad);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: #ced9e8;
+}
+#log b {
+  min-width: 34px;
+}
+#trace {
+  height: 260px;
+  margin: 10px var(--pad);
+  position: relative;
+  touch-action: pan-y;
+}
+#trace text {
+  fill: var(--sub);
+  font-size: 11px;
+}
+#traceNote {
+  padding: 0 var(--pad) 15px;
+}
+@media (max-width: 1200px) {
+  .bar {
+    gap: 18px;
+  }
+  nav {
+    gap: 6px;
+  }
+  nav > * {
+    font-size: 13px;
+  }
+  .brand span {
+    display: none;
+  }
+  .statGroups {
+    gap: 14px;
+  }
+}
+@media (max-width: 1000px) {
+  .pitwall {
+    grid-template-columns: minmax(385px, 1fr) minmax(0, 1.1fr);
+    gap: 12px;
+  }
+  .steps button {
+    padding: 0 8px;
+  }
+  .modes button {
+    font-size: 11px;
+  }
+  #dashboard > div {
+    padding: 0 12px;
+  }
+  #tower :is(td, th) {
+    padding: 11px 6px;
+  }
+}
+@media (max-width: 895px) {
+  .pitwall {
+    grid-template-columns: 1fr 1fr;
+  }
+  .station {
+    display: contents;
+  }
+  #desk {
+    grid-column: 1/-1;
+  }
+  #duel {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .pitwall > .station > .card {
+    grid-column: 1/-1;
+  }
+  #tower {
+    max-height: 350px;
+  }
+  .bar {
+    gap: 10px;
+  }
+  nav > * {
+    padding: 0 3px;
+  }
+  #guide svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #dashboard {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #dashboard strong {
+    font-size: 17px;
+  }
+  #dashboard .caption {
+    font-size: 11px;
+  }
+  .statGroups {
+    grid-template-columns: 1fr;
+  }
+  #dashboard > div:nth-child(4) {
+    border: none;
+  }
+  .brand span {
+    display: none;
+  }
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .bar {
+    gap: 0;
+  }
+  .brand span {
+    display: inline;
+  }
+  nav > * {
+    font-size: 12px;
+  }
+  nav {
+    gap: 0;
+  }
+  .views button {
+    font-size: 14px;
+  }
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .steps {
+    flex-wrap: wrap;
+  }
+  .steps button {
+    font-size: 12px;
+  }
+  #countLaps {
+    width: 42px;
+  }
+  #dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
+  #dashboard > div:nth-child(odd) {
+    border: none;
+  }
+  #dashboard > div:nth-child(4) {
+    border-left: 1px solid var(--line);
+  }
+  #dashboard > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  #trace {
+    margin: 0 8px;
+  }
+  #controlStatus {
+    font-size: 12px;
+  }
+}
+@media (max-width: 385px) {
+  nav > * {
+    font-size: 10.5px;
+  }
+  #event {
+    width: 100%;
+    flex: auto;
+  }
+  #live .tabs button {
+    font-size: 10px;
+  }
+  .brand span {
+    display: none;
+  }
+  #dashboard > div {
+    padding: 0 8px;
+  }
+  #dashboard strong {
+    font-size: 15px;
+  }
+  #desk .heading h2 svg {
+    display: none;
+  }
+}
+.liveViews {
+  border-bottom: 1px solid var(--line);
+  margin: 16px 0 18px;
+  gap: 17px;
+}
+#analysisTitle {
+  padding: 6px 0;
+}
+#trace:empty {
+  height: 80px;
+}
+@media (max-width: 540px) {
+  .liveViews {
+    gap: 8px;
+  }
+  .liveViews button {
+    gap: 5px;
+    padding: 0 4px;
+  }
+  .liveViews svg {
+    width: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .liveViews svg {
+    display: none;
+  }
+}
+.lapPicker {
+  flex: 1;
+  min-width: 190px;
+  font-size: 13px;
+  color: #c5cedb;
+}
+#advanced > label {
+  display: block;
+  margin-bottom: 12px;
+}
+#advanced label > input,
+#advanced .pair {
+  margin-top: 6px;
+}
+#advanced .pair label > input {
+  padding: 0 6px;
+}
+.customName {
+  text-align: center;
+  padding: 15px;
+  color: var(--cyan);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

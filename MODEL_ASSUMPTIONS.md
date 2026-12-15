@@ -1,6 +1,6 @@
-# Phase 1 model
+# Strategy Lab and Live Race models
 
-All parameters are illustrative. These calculations have been checked for internal consistency. There is no measured telemetry or validation against real race results. Track drawings are schematic. Presets use a single synthetic dry Formula ruleset even at endurance circuits. Distances in km are descriptive. Lap times and consumption are entered directly per lap.
+All parameters are illustrative. These calculations have been checked for internal consistency. There is no measured telemetry or validation against real race results. Track drawings are schematic. This first section describes the clean-air lab at default track evolution. Presets use a single synthetic dry Formula ruleset even at endurance circuits. Distance in km sets the reported average speed. Lap times and consumption are entered directly per lap.
 
 ## Lap accounting
 
@@ -43,13 +43,13 @@ The cliff coefficient is in seconds per squared percentage point above 75% wear.
 
 For 3–150 laps, the automatic search tries one and two stops separately. For each legal compound sequence it enumerates every increasing combination of stop laps, leaving at least one lap per new set. The optional rule requires at least two distinct compounds. Every stint consumes one set of its compound. Manual plans may use zero to three stops.
 
-For fixed stop count, baseline, integrated fuel mass and total pit cost are invariant. A prefix sum for each compound gives the tire cost of a stint in constant time. Exhausted stints cost infinity. The search minimizes total tire cost over all splits, then runs the winning candidate through the full model. Two-stop search is quadratic in lap count for fixed compounds. The small search runs synchronously. No randomness, seed or worker is needed. Future traffic, fuel changes or weather would break this separability and require a different search.
+For fixed stop count, baseline, integrated fuel mass and total pit cost are invariant. A prefix sum for each compound gives the tire cost of a stint in constant time. Exhausted stints cost infinity. The search minimizes total tire cost over all splits, then runs the winning candidate through the full model. Two-stop search is quadratic in lap count for fixed compounds. The small lab search runs synchronously. No randomness, seed or worker is needed for it. Live traffic and pace choices break this separability. The lab optimum is only a reference in Live Race.
 
 Equivalent stint orders can tie. Within 1e-9 s the optimizer keeps the first minimizer encountered. The display compares unrounded times with a 1e-7 s tie tolerance and rounds for readability to tenths. A displayed +0.0 s can be a small nonzero gap. The screen shows the fastest of the evaluated plans only. No inference about risk, winning probability or position is possible.
 
 ## Catalunya snapshot
 
-At defaults, 18 of 66 laps are complete, P6 on the original medium set. The input mass of 78 kg is fuel **remaining**. The first 18 laps count toward set age and allocation only. The first stint costs the prefix through its pit lap minus the prefix through lap 18. An immediate pit at 18 therefore has zero additional medium laps. The clock starts at lap 19. The three manual alternatives are M–H at 18, M–H at 27 and M–M–S at 24 and 48. Changing severity recalculates prior wear. P6, 27°C air and 45°C track are context only. This exercise measures the free-air cost of switching early. An actual undercut depends on rivals and traffic in Phase 2.
+At defaults, 18 of 66 laps are complete, P6 on the original medium set. The input mass of 78 kg is fuel **remaining**. The first 18 laps count toward set age and allocation only. The first stint costs the prefix through its pit lap minus the prefix through lap 18. An immediate pit at 18 therefore has zero additional medium laps. The clock starts at lap 19. The three manual alternatives are M–H at 18, M–H at 27 and M–M–S at 24 and 48. Changing severity recalculates prior wear. In the lab, P6, 27°C air and 45°C track are context only. Live Race starts at the selected position. Temperatures remain descriptive. This exercise measures the free-air cost of switching early. Switch to Live Race to add generated rivals and traffic to the snapshot.
 
 ## Hand checks
 
@@ -57,3 +57,46 @@ At defaults, 18 of 66 laps are complete, P6 on the original medium set. The inpu
 - A medium at age 10 with d = 1 adds 0.032 × 10 + 0.00098 × 100 = 0.418 s. After 18 laps, 18 × (42/18) = 42% worn, leaving 58%.
 - 19.9 s transit + 2.5 s service = 22.4 s per stop, or 44.8 s for two. Increasing transit by 10 s costs a two-stop plan 10 s more relative to a one-stop plan.
 - The default 66-lap baseline is 66 × 77.5 = 5,115 s. With 107 kg and burn 1.6 kg/lap the final fuel is 1.4 kg. Integrated mass costs 66 × (107 + 1.4)/2 × 0.032 = 114.4704 s in every plan.
+
+## Shared lap model and Stats
+
+Both views call the same lap integrator. Fuel and wear are evaluated from the state entering each lap. Changing pace affects future laps only. At balanced pace the fixed-burn equations above apply. For variable pace use the selected rate for the current lap and carry the ending mass forward.
+
+|Mode|Driver adjustment (s)|Burn factor|Wear factor|
+|---|---:|---:|---:|
+|Balanced|0|1|1|
+|Push|−0.45|1.06|1.16|
+|Save fuel|+0.65|0.92|0.94|
+|Preserve tires|+0.48|0.98|0.82|
+
+- Burn = configured kg/lap × burn factor. Mean mass = entering mass − burn/2. The pit wall range is floor(remaining mass / current burn). Its projected finish balance assumes that pace continues. Stats uses balanced burn for a consistent reference across inspected laps.
+- Warm-up uses actual laps on the set. For degradation and condition, replace age with the sum of wear factors on the set. The snapshot assumes balanced pace before the session. A change resets both counters. A tire with at most 1e-9 percentage points left is exhausted.
+- Optional sector gains g1, g2, g3 are seconds saved on the final lap (each 0–1). The track contribution on absolute lap L of N is −(g1 + g2 + g3) × (L − 1)/(N − 1). It is identical across cars and counted in the base column. This approximates improving grip without sector timing or weather. A combined gain of 0.60 s over 66 laps saves 66 × 0.30 = 19.8 s per car. Stint order does not affect the saving.
+- On-track seconds = base + track contribution + mean-mass cost + tire offset + degradation + warm-up + driver adjustment + traffic. Lap time adds service and transit if pitting. The traffic amount shown is already included in on-track pace. Stats lists wear in percentage points for that lap, and degradation in seconds at the start of that lap.
+- Stats uses the selected prefix of the session for mean, minimum, accumulated fuel, pit and traffic totals. Average speed = 3,600 × circuit km / mean lap seconds including pit laps. No prior lap times or fuel consumption are inferred for a snapshot.
+
+For the default Catalunya immediate stop, lap 19 on hard tires has 78 − 1.6 = 76.4 kg left, 98.28% condition and 77.5 + 77.2 × 0.032 + 0.45 + 1.35 + 22.4 = 104.1704 seconds. A pit lap is excluded from on-track battles in this model.
+
+## Phase 2 field and traffic
+
+Every car starts with the configured fuel and legal tire allocation. The first car has zero time offset. Each following car starts 0.38 s later on the grid or 1.15 s later in the Catalunya snapshot. The tower sorts by offset plus elapsed seconds at equal completed distance. Stats excludes the initial offset. Intervals subtract adjacent tower times. The leader gap subtracts the first car’s time.
+
+Rivals sample the valid lab plans, then attempt a shift of −3 through +3 laps per stop. The complete shifted plan must pass lab validation, otherwise the original is retained. Rivals use balanced pace with a fixed driver adjustment in s/lap of 0.046 × (grid position − player start position) plus a uniform offset in [−0.34, 0.34). Plans are fixed once generated. Random draws are deterministic hashes of seed, lap, immutable car ID and purpose. Selecting another player reference from the same list leaves rival assignments unchanged.
+
+Process non-pitting cars front to back. For opening gap G in seconds to the nearest non-pitting car ahead, difficulty D (0–1) and traffic multiplier I (0.5, 1 or 1.5), the dirty-air loss in seconds is
+
+```
+dirty = I × (0.22 + 0.32 × D) × max(0, 1 − G / 1.6)
+advantage = ahead free pace − following free pace − dirty
+pass probability = (1 − D) × (1 − exp(−max(0, advantage) / 0.55))
+```
+
+A pass requires catching the rival after dirty air, room ahead, no prior pass of that rival in this sweep and a successful seeded draw. A blocked follower crosses at least 0.03 s behind. A passer cannot jump the next car in the queue. Traffic equals the total nonnegative difference from the free crossing time, including dirty air and blocking once. Pitters cross at free time plus the pit loss, then merge by elapsed time. This permits multiple position changes through pit cycles. The model resolves one on-track pass per car per lap. It does not model lapping, blue flags, slipstream, sector-by-sector battles or physical track occupancy.
+
+## Pit comparisons and limits
+
+Fork the current state. Fit the same chosen tire now in one branch and after 1–10 additional laps in the other. Hold the player's pace fixed. Each branch simulates the whole field with matched draws and exactly one player stop. Stop three laps after the later of the delayed stop and the target’s next stop if it is within ten laps, capped at the finish. If the rival has no stop in that window, use the delayed stop plus three laps. A branch that cannot reach the endpoint is flagged.
+
+Elapsed savings compare the player's own times. The rival margin is rival crossing time minus player crossing time. A positive margin means the player leads. The difference in these margins can differ from the player's own time saving because the rival also encounters traffic. The preview makes no claim of full-distance optimality or future feasibility. Keep checking fuel and tire life beyond the preview.
+
+No lap can be completed on exhausted tires, without fuel or in violation of the final compound rule. The session reports retirement when no legal next lap is possible with the available sets and pace choices. The player can run out of resources through earlier decisions. There is no automatic corrective pit or pace change. Weather, race control incidents and endurance rules are outside Phase 2.
