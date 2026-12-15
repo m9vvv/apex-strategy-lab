@@ -1,3 +1,5 @@
+import { reference as historical } from "../engine/history.js";
+import { tracker } from "./tracking.js";
 import { spa, spaForecast } from "../data/scenarios.js";
 import { controls } from "../engine/conditions.js";
 import {
@@ -47,7 +49,18 @@ export function switchView(prefix, numbers) {
 }
 
 export function initRace({ show, getSetup, escape }) {
+  const tracking = tracker({
+    state: () => state,
+    mode: () => mode,
+    commit: (next) => {
+      state = next;
+      render();
+    },
+    advance: () => go(150, true),
+    wall: () => liveView("wall"),
+  });
   function navigate(live) {
+    tracking.leave();
     $("live").hidden = !live;
     $("lab").hidden = live;
     $("labNav").classList.toggle("active", !live);
@@ -58,6 +71,7 @@ export function initRace({ show, getSetup, escape }) {
   $("liveNav").onclick = () => (state ? navigate(true) : configure());
   $("newRace").onclick = () => configure();
   function configure(isSpa = false) {
+    tracking.leave();
     const exercise = isSpa ? spa() : null;
     const setup = isSpa
       ? {
@@ -70,6 +84,7 @@ export function initRace({ show, getSetup, escape }) {
       return;
     }
     const { race, results } = setup;
+    const refCar = historical(race);
     if (!results.length) {
       show(
         "Live Race",
@@ -81,12 +96,13 @@ export function initRace({ show, getSetup, escape }) {
       "Start a live race",
       `<form id="startForm">
    <p>${escape(circuitName(race))} · ${race.done ? "After lap " + race.done : "Grid start"} · ${race.laps} laps. ${isSpa ? "14-lap proxy for 34 minutes remaining. P4 starts 11 s behind P3 and 4 s ahead of P5. Use Save fuel." : "Uses the current Strategy Lab settings."}</p>
+   ${refCar ? `<p>${refCar.label} · All cars use this pace reference with simulated drivers and strategies. ${refCar.timeline ? "Track temperature starts from the sample lap, rounded to °C." : ""}</p>` : ""}
    <label>Reference strategy<select name="ref">${results.map((p, i) => option(i, p.label + " · " + p.codes.join(" → ") + (p.stops.length ? " · L" + p.stops.join(", L") : ""))).join("")}</select></label>
    <div class="pair"><label>Cars (2–24)<input type="number" name="grid" required value="12" min="2" max="24"></label><label>Start position<input type="number" name="position" required value="${isSpa ? 4 : 6}" min="1" max="24"></label></div>
    <div class="pair"><label>Traffic intensity<select name="traffic">${option(0.5, "Low")}${option(1, "Normal")}${option(1.5, "High")}</select></label>
    <label>Passing difficulty (%)<input name="passing" type="number" min="0" max="100" value="${Math.round(difficulty[race.track] * 100)}" required></label></div>
    <label>Race seed<input name="seed" type="number" min="0" max="999999" value="42" required></label>
-   ${setupConditions(isSpa ? spaForecast : race.done ? { temp: 45 } : {})}
+   ${setupConditions(isSpa ? spaForecast : race.done ? { temp: 45 } : refCar?.timeline ? { temp: Math.round(refCar.temp) } : {})}
    <p id="odds"></p>
    <p>Your plan sets the starting tire and pit reminders. You decide when to pit. Rivals use variations of valid lab plans. ${state ? "Starting replaces the current live session." : ""}</p>
    <p class="error" id="gridError" role="alert"></p><button class="primary">Start race</button></form>`,
@@ -138,6 +154,7 @@ export function initRace({ show, getSetup, escape }) {
     };
   }
   function restart() {
+    tracking.reset();
     state = initial;
     liveView("wall");
     mode = state.r.spa ? "save" : "balanced";
@@ -190,15 +207,21 @@ export function initRace({ show, getSetup, escape }) {
     render();
   };
   function liveView(tab) {
+    tracking.leave();
+    const map = tab === "map";
+    $("tracking").hidden = !map;
+    $("mapTab").setAttribute("aria-pressed", map);
+    if (map) tracking.sync();
     const wall = tab === "wall";
     $("wall").hidden = !wall;
     $("wallTab").setAttribute("aria-pressed", wall);
-    $("analysis").hidden = wall;
+    $("analysis").hidden = wall || map;
     $("analysisTitle").textContent =
       tab === "stats" ? "Lap statistics" : "Driver telemetry";
     switchView("live", tab === "stats");
-    if (wall) $("liveGraph").setAttribute("aria-pressed", false);
+    if (wall || map) $("liveGraph").setAttribute("aria-pressed", false);
   }
+  $("mapTab").onclick = () => liveView("map");
   $("wallTab").onclick = () => liveView("wall");
   $("liveGraph").onclick = () => liveView("graph");
   $("liveStats").onclick = () => liveView("stats");
@@ -219,7 +242,7 @@ function render(warning = "") {
     dnf = retirement(state),
     finished = lap === r.laps || !!dnf;
   $("liveTitle").textContent =
-    `${circuitName(r)} · ${cars.length} cars · Seed ${state.seed} · ${dnf ? "Retired" : finished ? "Chequered flag" : state.weather ? controls[state.weather.flag].label : "Green flag"}`;
+    `${circuitName(r)} · ${historical(r) ? historical(r).label + " · " : ""}${cars.length} cars · Seed ${state.seed} · ${dnf ? "Retired" : finished ? "Chequered flag" : state.weather ? controls[state.weather.flag].label : "Green flag"}`;
   const last = c.rows.at(-1),
     ahead = cars[pos - 2],
     behind = cars[pos];

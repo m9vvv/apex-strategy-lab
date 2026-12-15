@@ -18,6 +18,11 @@ Responsive browser lab, eight editable dry race presets, deterministic lap simul
 
 - Temperature, thermal damage, fuel-corrected pace and a reproducible 2,000-decision benchmark.
 
+## Models 3.1 and 3.2 • Implemented
+
+- Live track map with eight circuit outlines, shared clock, driver and turn filters, pit projection and playback controls.
+- Optional event-specific pace and sector profiles for F1, WEC and IMSA. See [source coverage and checks](SOURCES.md). The single-model field still uses simulated tire, fuel and pit behavior.
+
 ## Phase 4 • Endurance racing — planned
 
 - Configurable GT3, GTP, Hypercar and prototype rules, timed finishes, multiclass closing speeds and class positions. Fuel-limited stints, capacity, flow, single/double tire stints, optional concurrent service, repairs and short versus full fills.

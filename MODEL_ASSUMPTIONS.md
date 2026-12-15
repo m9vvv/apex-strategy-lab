@@ -1,6 +1,16 @@
 # Strategy Lab and Live Race models
 
-All parameters are illustrative. These calculations have been checked for internal consistency. There is no measured telemetry or validation against real race results. Track drawings are schematic. This first section describes the clean-air lab at default track evolution. Presets use a single synthetic dry Formula ruleset even at endurance circuits. Distance in km sets the reported average speed. Lap times and consumption are entered directly per lap.
+The default presets use a single illustrative Formula ruleset, including at endurance circuits. Distance sets average speed. Lap times and consumption are entered directly per lap. Optional [historical profiles](SOURCES.md) set pace and map motion for a single-model field. All races remain simulations.
+
+## Historical pace and map timing
+
+The selected event median anchors the simulated pace at half the circuit preset’s starting fuel and eight completed laps on a medium. Subtract those two modeled penalties and round to 0.01 s to obtain an effective base. The reference stays fixed as the user changes fuel, severity or other assumptions. The resulting base is an estimate. Starting mass and actual tire state are unobserved in much of the archive. The F1 representative lap also supplies an editable rounded track temperature for dynamic sessions. Endurance profiles disable the two-compound requirement. Tire curves, stock, fuel burn, pit losses, flags, weather evolution and rival decisions still use the common educational model. Do not infer homologated endurance rules, real fuel capacity, refueling windows or measured degradation from these choices.
+
+The map interpolates between engine crossings on a common session clock with grid offsets. A single, uncommitted next lap drives playback. Reaching the next leader crossing commits the same immutable step used by the pit wall. A trailing car can still be completing an earlier lap at that instant. Marker positions use the appropriate crossing interval. Ranking, flags and strategy decisions remain lap-based. Partial laps never add entries to Stats.
+
+An F1 trace maps 120 equal distance intervals onto cumulative fractions of the sample lap. Each simulated lap scales that curve by its own on-track duration. Without a trace, local change of direction slows the car through bends. For endurance samples, rescale each estimated sector to the observed share of lap time. Displayed speed is distance times the local slope of that curve divided by simulated on-track time. It is an estimate, especially around traffic and cautions.
+
+The schematic lane occupies the first 3.5% of a lap after the line. Add the modeled loss once and hold the car at the midpoint for service. The projection places a second marker one current pit loss behind the player and estimates position at unchanged gaps with rivals staying out. This quick comparison ignores later stops and future conditions. Use the pit wall for forecast comparisons.
 
 ## Lap accounting
 
