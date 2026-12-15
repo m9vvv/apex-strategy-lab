@@ -1,0 +1,32 @@
+# Apex Strategy Lab roadmap
+
+## Phase 1 • Functional foundation — implemented
+
+Responsive browser lab, eight editable dry race presets, deterministic lap simulation, three compounds, nonlinear degradation, fuel mass and consumption, pit service, manual comparisons, exact one- and two-stop search, telemetry, stint timelines, Catalunya snapshot, local saves and model tests.
+
+## Phase 2 • Live race strategist — planned
+
+- Add a race state, competitor policies, pace variation, timing tower, gaps, positions, lap/event stepping, pit now or extend, pace selection, fuel saving and tire preservation.
+- Model dirty air, traffic, probabilistic passing and circuit difficulty. Compare undercut and overcut with opponent pit timing. Revisit Catalunya with P6 traffic.
+- Extend editable profiles with custom circuits, sector characteristics, track evolution and sensitivity settings.
+
+## Phase 3 • Dynamic conditions — planned
+
+- Progressive rainfall, drainage, drying, uncertain forecasts, wetness, intermediates and wets, crossover decisions and dynamic pit windows.
+- Safety cars, VSC, full-course yellow, configurable duration and probability, field compression, restarts and changed fuel, wear and pit loss. Test cumulative probability as 1 − (1 − p)^n for independent laps. Consider red flags later.
+- Spa rain exercise with 34 minutes left, 60% chance of rain in 15–20 minutes and limited fuel. Compare fresh slicks, saving and waiting. Integrate the full timed GT3 exercise with Phase 4.
+
+## Phase 4 • Endurance racing — planned
+
+- Configurable GT3, GTP, Hypercar and prototype rules, timed finishes, multiclass closing speeds and class positions. Fuel-limited stints, capacity, flow, single/double tire stints, optional concurrent service, repairs and short versus full fills.
+- Road America six-hour GTP scenario at lap 74. Compare pitting now with four more laps. Check 74.4 kg / 2.5 kg/s = 29.76 s and the isolated caution benefit 0.18 × 24 s = 4.32 s.
+- IMSA mixed-class wet crossover at lap 85 of about 110. Compare slicks, legal intermediates and a combined fuel/tire stop. Refine sector effects in Phase 6.
+- Test refueling, race-clock completion, regulations and capacity constraints.
+
+## Phase 5 • Advanced probabilistic analysis — planned
+
+Seeded worker-based Monte Carlo with matched exogenous events and 100–5,000 runs. Vary weather, race control, traffic, degradation, pace, pit times and opponents. Report distributions, means, medians, standard deviations, ranges, percentiles, confidence intervals, position changes, podiums and wins. Compare expected performance, points and downside risk. Add reproducibility and probability tests. Extend search to three stops and adaptive decisions as constraints evolve.
+
+## Phase 6 • Advanced tools — planned
+
+Challenge mode with an explanation before revealing results and a quantitative debrief based on information available at decision time. Race replay, decision and pit history, predicted versus realized outcomes, matched-seed comparisons, versioned saves and CSV/JSON reports. Refine thermal degradation, transient tire temperature, sector weather, driver changes and stint limits.
