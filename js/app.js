@@ -1,3 +1,6 @@
+import { reference } from "./engine/history.js";
+import { describe, chooseCar } from "./ui/history.js";
+import { layouts } from "./data/layouts.js";
 import { initRace, switchView } from "./ui/race.js";
 import { stats } from "./ui/stats.js";
 import { circuits, circuitName, lengthKm } from "./data/circuits.js";
@@ -104,8 +107,15 @@ function read() {
   input.profile = form.elements.profile.value.trim();
   input.km = form.elements.km.valueAsNumber;
   input.gains = [1, 2, 3].map((n) => form.elements["gain" + n].valueAsNumber);
+  if (!reference(input)) delete input.reference;
   return input;
 }
+$("chooseCar").onclick = () => {
+  if (!run()) return;
+  chooseCar(race, show, (race, custom) =>
+    load({ race, plans: custom ?? plans }),
+  );
+};
 function updateLoss() {
   const loss = pitLoss(read());
   $("total").textContent = Number.isFinite(loss) ? loss.toFixed(1) + " s" : "—";
@@ -115,6 +125,7 @@ $("reset").onclick = () => load(setup(race.track, !!race.done));
 form.oninput = (e) => {
   if (e.target === $("track")) return;
   updateLoss();
+  if (race.reference) describe(read());
   notify("Settings changed. Run simulation to update results.");
 };
 form.onsubmit = (e) => {
@@ -143,11 +154,11 @@ function run() {
     return false;
   }
   race = next;
-  const track = circuits[race.track];
+  describe(race);
   $("map").innerHTML =
     (race.profile
       ? `<div class="customName">${profileName(race)}<br><span class="caption">Custom circuit</span></div>`
-      : `<svg viewBox="0 0 260 120" aria-hidden="true"><path d="${track.path}"/></svg>`) +
+      : `<svg viewBox="0 0 1000 540" aria-hidden="true"><path d="M${layouts[race.track].points.join("L")}Z"/></svg>`) +
     `<small>${lengthKm(race).toFixed(3)} km</small>`;
 
   notify();
@@ -369,7 +380,7 @@ $("save").onclick = () => {
   if (!run()) return;
   show(
     "Save setup",
-    `<form id="store"><label>Setup name<input id="setupName" maxlength="40" required value="${profileName(race)} · ${race.laps} laps"></label><p>Stores settings and manual strategies in this browser on this device.</p><button class="primary">Save setup</button><p id="storageError" class="error" role="alert"></p></form>`,
+    `<form id="store"><label>Setup name<input id="setupName" maxlength="40" required value="${escape((reference(race)?.label ?? circuitName(race)) + " · " + race.laps + " laps")}"></label><p>Stores settings and manual strategies in this browser on this device.</p><button class="primary">Save setup</button><p id="storageError" class="error" role="alert"></p></form>`,
   );
   $("store").onsubmit = (e) => {
     e.preventDefault();
@@ -397,7 +408,7 @@ function library() {
         ? list
             .map(
               (s, i) =>
-                `<div class="entry"><button data-load="${i}">${escape(s.name)}<small>${profileName(s.race)} · ${s.race.laps} laps</small></button><button class="quiet icon" data-remove="${i}" aria-label="Delete ${escape(s.name)}">${icon("trash")}</button></div>`,
+                `<div class="entry"><button data-load="${i}">${escape(s.name)}<small>${profileName(s.race)} · ${s.race.laps} laps ${escape(reference(s.race)?.label ?? "")}</small></button><button class="quiet icon" data-remove="${i}" aria-label="Delete ${escape(s.name)}">${icon("trash")}</button></div>`,
             )
             .join("")
         : "No saved setups on this device.");
@@ -464,7 +475,7 @@ $("guide").onclick = () =>
   show(
     "Model guide",
     `
-<p>Dry Formula racing · All presets are illustrative. The lab compares clean-air time. Live Race adds simulated drivers and traffic.</p>
+<p>Use Choose car &amp; season to load pace from a specific event. Defaults are illustrative. Track map follows the simulation. Tap a driver or filter the field. Play pauses at decision points. Other tabs show completed laps. The lab compares clean-air time. Live Race adds simulated drivers and traffic.</p>
 <h3>Set up a race</h3><p>Selecting a circuit resets settings and manual plans. Base time is an empty-fuel reference. Each lap adds a penalty for average fuel mass, plus tire pace, wear and warm-up. Fuel must cover the whole distance. Pit loss is lane transit relative to the track plus stationary service. Under Advanced settings, name a custom profile and set its length and sector gains. Save setup keeps the profile. Sector gains increase linearly from zero on lap one.</p>
 <h3>Read the results</h3><p>The optimizer checks all legal one- and two-stop sequences and splits. Equal-cost orders may tie. Fastest compares displayed plans. Pit after the marked lap. The next lap includes the change and warm-up. Tap a plan’s pencil to edit it.</p>
 <h3>Manage tires</h3><p>Degradation scales effective tire age. A steep penalty starts at 75% wear. Plans must finish every stint above zero condition. Use Advanced settings to limit sets or allow a single compound.</p>

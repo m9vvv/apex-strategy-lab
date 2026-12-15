@@ -1,6 +1,15 @@
 # Apex Strategy Lab
 
-Compare race strategies in dry and changing conditions on an iPad, phone or computer. The lab and Live Race run entirely in your browser. All circuit profiles and performance coefficients are synthetic. This is an educational time model without real-world calibration.
+Compare race strategies in dry and changing conditions on an iPad, phone or computer. The lab and Live Race run entirely in your browser. Defaults are illustrative. You can apply race pace and sector timing from a specific car, event and season. Tire, fuel and strategy behavior remains simulated.
+
+## Models 3.1 and 3.2
+
+1. In **Strategy Lab → Choose car & season**, pick a circuit, class, season and model. Try Spa for WEC Hypercar or LMGT3, Daytona and Road America for IMSA, or Barcelona for F1. Inspect the source and observed range before applying. The latest available season is listed first. **Use preset** restores the original base and rule.
+2. Start **Live Race → Track map**. Play at 1–30× or step by sector, lap or event. The strip lists drivers by last crossing order. Select one to inspect, filter the field, toggle turn numbers and tags, or color by tire and speed. Zoom with +/− and drag to pan. **Expand** fills the browser. **Fit** resets the view.
+3. After lap one, select **Next lap** to queue a stop on the map. Press Play or step to execute it. Changing the call rewinds the uncommitted lap. Switching tabs pauses playback. The pit wall can still choose a different action. Dashboard and telemetry reflect completed laps.
+4. Use **Save setup** to retain your selection. Changing circuit, custom name, length or baseline detaches the historical reference. Start **New race** to use changed lab settings in an existing session.
+
+[Data sources, season coverage and pace checks](SOURCES.md) · [Model assumptions](MODEL_ASSUMPTIONS.md)
 
 [Read the Phase 3 decision report](analysis/REPORT.md) · [Inspect individual seeds after deployment](https://m9vvv.github.io/apex-strategy-lab/analysis/)
 
@@ -15,7 +24,7 @@ Compare race strategies in dry and changing conditions on an iPad, phone or comp
 
 ## Publish from an iPad
 
-1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the Phase 3 pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
+1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the update pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
 2. Open [Settings → Pages](https://github.com/m9vvv/apex-strategy-lab/settings/pages). In a narrow window, try the repository’s **…** menu or Safari’s **Request Desktop Website**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**. Select **main** and **/ (root)**. Tap **Save**.
 4. Wait for **pages build and deployment** to turn green under [Actions](https://github.com/m9vvv/apex-strategy-lab/actions). It can take several minutes. Open [Apex Strategy Lab](https://m9vvv.github.io/apex-strategy-lab/). If you see a 404, check the workflow and confirm that index.html is at the top level of main.
@@ -54,7 +63,7 @@ Under **Advanced settings** you can name a custom circuit based on a preset, set
 
 In the dry lab each lap adds a baseline, average fuel mass times a coefficient, tire pace, warm-up and nonlinear degradation. After each pit visit, the next lap includes lane loss and stationary tire service once. The optimizer checks every legal compound sequence and split for each supported stop count. A race that exceeds fuel or tire limits cannot win.
 
-Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Phases 1–3 are implemented. Racing remains single-class and lap-based. Refueling, timed finishes and large user-configurable Monte Carlo studies are planned.
+Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Models through 3.2 are implemented. Racing remains single-class and lap-based. Refueling, timed finishes and large user-configurable Monte Carlo studies are planned.
 
 ## Update the website
 
