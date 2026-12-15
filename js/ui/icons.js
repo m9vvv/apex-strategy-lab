@@ -1,4 +1,5 @@
 const paths = {
+  flag: "M5 22V3m0 1q4-3 8 0t8 0v10q-4 3-8 0t-8 0",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   layers: "m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
   folder: "M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z",

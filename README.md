@@ -1,10 +1,10 @@
 # Apex Strategy Lab
 
-Compare dry-weather Formula race strategies on an iPad, phone or computer. Phase 1 runs entirely in your browser. All circuit profiles and performance coefficients are synthetic. This is an educational time model without real-world calibration.
+Compare dry-weather Formula race strategies on an iPad, phone or computer. The lab and Live Race run entirely in your browser. All circuit profiles and performance coefficients are synthetic. This is an educational time model without real-world calibration.
 
 ## Publish from an iPad
 
-1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the Phase 1 pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
+1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the Phase 2 pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
 2. Open [Settings → Pages](https://github.com/m9vvv/apex-strategy-lab/settings/pages). In a narrow window, try the repository’s **…** menu or Safari’s **Request Desktop Website**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**. Select **main** and **/ (root)**. Tap **Save**.
 4. Wait for **pages build and deployment** to turn green under [Actions](https://github.com/m9vvv/apex-strategy-lab/actions). It can take several minutes. Open [Apex Strategy Lab](https://m9vvv.github.io/apex-strategy-lab/). If you see a 404, check the workflow and confirm that index.html is at the top level of main.
@@ -23,11 +23,27 @@ No terminal, package installation, API key or backend is required. Use the publi
 - **Scenarios → Load Catalunya scenario** starts after lap 18. Compare pitting now, extending and a two-stop plan over the remaining 48 laps. Use **Scenarios → Load full race** to start over.
 - **Save setup** stores named settings and manual strategies. **Saved setups** reloads or deletes them. Saves are local to this device, browser and site. Private browsing, clearing site data or changing hosts may lose them. Reloading the page starts the default race until you select a save.
 
+## Live Race
+
+1. Pick a circuit and settings in Strategy Lab. For a close mid-race decision, choose **Scenarios → Load Catalunya scenario**.
+2. Tap **Live Race**. Select a reference plan, field size (2–24 cars), starting position, traffic, passing difficulty and seed. Tap **Start race**. If you already have a session, tap **New race** to apply the current lab setup. Switching views alone preserves your session.
+3. **Pit wall** shows completed laps, position, the gap ahead, last lap, fuel range, tire condition and the timing tower. The highlighted row is your car. Gap is to the leader, interval to the car immediately ahead. Swipe the tower sideways on a small screen to see pit plans. The race log records pit visits, position changes and warnings.
+4. Select **Balanced**, **Push**, **Save fuel** or **Preserve tires**. The hint shows the projected fuel balance if you keep this pace. A negative value signals a shortfall. Choosing a mode never changes laps already completed.
+5. **+1 lap** stays out. **Advance** runs the entered number on the same set, pausing at a reference stop or the wear cliff. **Next event** also stops at a position change, rival stop or new fuel deficit. Your reference plan provides reminders only. **Pit now** fits the selected set and immediately runs one lap. The original set counts toward the allocation.
+6. Try **Pit now or extend?** after at least one lap. Choose a specific rival and delay. The undercut is an earlier stop to gain on fresh tires. The overcut is a later stop to gain by staying out. Check the projected position and gap alongside elapsed time. The preview never advances the race and covers a short window only.
+7. **Restart** replays the same field. Repeating decisions with the same settings, valid lab plan list and seed reproduces the race. Live progress is in memory and clears on reload. Save setup retains lab settings and manual plans, not a live checkpoint.
+
+## Stats and Telemetry
+
+Both the lab and Live Race have a **Stats** tab beside **Telemetry**. Select a strategy in the lab. In Live Race complete a lap first. Use the slider or −/+ buttons to inspect a lap. Read timing, fuel, physical tire life, degradation in seconds and the terms that add up to the lap time. Summary values include only laps through the selected lap. Stats uses balanced pace to project fuel reserve, while the pit wall uses the selected pace.
+
+Under **Advanced settings** you can name a custom circuit based on a preset, set lap length for average speed, and enter final-lap grip gains for three sectors. Save the setup to reopen the profile. Gains default to zero.
+
 ## How it works
 
 Each lap adds a baseline, average fuel mass times a coefficient, tire pace, warm-up and nonlinear degradation. After each pit visit, the next lap includes lane loss and stationary tire service once. The optimizer checks every legal compound sequence and split for each supported stop count. A race that exceeds fuel or tire limits cannot win.
 
-Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Only Phase 1 is implemented. There are no simulated opponents, real-time decisions, random events, refueling, weather or predictions of finishing position.
+Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Phases 1 and 2 are implemented. Live Race uses synthetic opponents and seeded passing. Racing is dry, single-class and lap-based. There are no weather events, cautions, refueling or Monte Carlo forecasts yet.
 
 ## Update the website
 

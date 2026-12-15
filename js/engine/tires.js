@@ -27,17 +27,17 @@ export const tires = {
 export const compounds = Object.keys(tires);
 
 // Effective age scales with circuit severity. The cliff begins at 75% wear.
-export function tireAt(code, age, severity) {
+export function tireAt(code, age, severity, load = age) {
   const t = tires[code],
-    x = age * severity,
+    x = load * severity,
     wear = x * t.wear;
+  const degradation =
+    t.linear * x + t.quadratic * x * x + 0.006 * Math.max(0, wear - 75) ** 2;
+  const warm = t.warm * (age === 0 ? 1 : age === 1 ? 0.3 : 0);
   return {
-    condition: Math.max(0, 100 - wear),
-    penalty:
-      t.offset +
-      t.linear * x +
-      t.quadratic * x * x +
-      0.006 * Math.max(0, wear - 75) ** 2 +
-      t.warm * (age === 0 ? 1 : age === 1 ? 0.3 : 0),
+    condition: 100 - wear < 1e-9 ? 0 : 100 - wear,
+    degradation,
+    warm,
+    penalty: t.offset + degradation + warm,
   };
 }

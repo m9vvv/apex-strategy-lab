@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#0b0e13" />
     <title>Apex Strategy Lab</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./live.css" />
     <script type="module" src="./js/app.js"></script>
   </head>
   <body>
@@ -20,7 +21,9 @@
           ><strong>APEX</strong><span>STRATEGY LAB</span>
         </div>
         <nav>
-          <a href="#lab" class="active"><i data-i="grid"></i>Strategy Lab</a
+          <button id="labNav" class="active">
+            <i data-i="grid"></i>Strategy Lab</button
+          ><button id="liveNav"><i data-i="flag"></i>Live Race</button
           ><button id="scenarios"><i data-i="layers"></i>Scenarios</button
           ><button id="saved"><i data-i="folder"></i>Saved setups</button>
         </nav>
@@ -97,7 +100,11 @@
           </section>
           <section class="card telemetry">
             <div class="heading">
-              <h2><i data-i="chart"></i>Telemetry</h2>
+              <div class="views">
+                <button id="labGraph" aria-pressed="true">
+                  <i data-i="chart"></i>Telemetry</button
+                ><button id="labStats" aria-pressed="false">Stats</button>
+              </div>
               <div class="tabs" id="tabs">
                 <button data-m="pace">Lap time</button
                 ><button data-m="time">Race time</button
@@ -105,18 +112,21 @@
                 ><button data-m="condition">Tire condition</button>
               </div>
             </div>
-            <div class="controls">
-              <div id="legend"></div>
-              <label class="check" id="include"
-                ><input type="checkbox" id="loss" />Include pit loss</label
-              >
+            <div id="labNumbers" class="numbers" hidden></div>
+            <div id="labPlot">
+              <div class="controls">
+                <div id="legend"></div>
+                <label class="check" id="include"
+                  ><input type="checkbox" id="loss" />Include pit loss</label
+                >
+              </div>
+              <div
+                id="chart"
+                tabindex="0"
+                aria-label="Telemetry chart. Use arrow keys to inspect laps."
+              ></div>
+              <div id="note"></div>
             </div>
-            <div
-              id="chart"
-              tabindex="0"
-              aria-label="Telemetry chart. Use arrow keys to inspect laps."
-            ></div>
-            <div id="note"></div>
           </section>
           <section class="card">
             <div class="heading">
@@ -130,6 +140,121 @@
       <footer>
         Illustrative dry-race model · All circuit and tire values are
         assumptions, not measured telemetry.
+      </footer>
+    </main>
+    <main class="shell" id="live" hidden>
+      <section class="intro">
+        <div>
+          <h1>Live Race</h1>
+          <p id="liveTitle"></p>
+        </div>
+        <div class="actions">
+          <button id="newRace"><i data-i="settings"></i>New race</button
+          ><button id="restart"><i data-i="reset"></i>Restart</button>
+        </div>
+      </section>
+      <section class="card" id="dashboard" aria-live="polite"></section>
+      <div class="views liveViews">
+        <button id="wallTab" aria-pressed="true">
+          <i data-i="flag"></i>Pit wall</button
+        ><button id="liveGraph" aria-pressed="false">
+          <i data-i="chart"></i>Telemetry</button
+        ><button id="liveStats" aria-pressed="false">
+          <i data-i="grid"></i>Stats
+        </button>
+      </div>
+      <div class="pitwall" id="wall">
+        <div class="station">
+          <section class="card" id="desk">
+            <div class="heading">
+              <h2><i data-i="settings"></i>Race controls</h2>
+              <span id="controlStatus"></span>
+            </div>
+            <div id="retired" class="error panel" hidden></div>
+            <div class="panel" id="buttons">
+              <div id="planNote"></div>
+              <div class="modes" id="modes"></div>
+              <div id="paceHint" class="caption"></div>
+              <div class="steps">
+                <button id="step" class="primary">
+                  <i data-i="play"></i>+1 lap
+                </button>
+                <div>
+                  <input
+                    id="countLaps"
+                    required
+                    aria-label="Laps to advance"
+                    type="number"
+                    min="1"
+                    max="150"
+                    inputmode="numeric"
+                    value="5"
+                  /><button id="multi">Advance</button>
+                </div>
+                <button id="event">Next event</button>
+              </div>
+              <div class="box">
+                <label>Fresh tires<select id="compound"></select></label
+                ><button id="box">Pit now</button>
+              </div>
+              <div class="caption" id="pitHint"></div>
+              <div class="error" id="warning" role="alert"></div>
+            </div>
+          </section>
+          <section class="card" id="duel">
+            <div class="heading">
+              <h2><i data-i="split"></i>Pit now or extend?</h2>
+              <span id="horizon" class="muted"></span>
+            </div>
+            <div class="panel">
+              <div class="pair">
+                <label>Rival<select id="target"></select></label
+                ><label>Extend by<select id="delay"></select></label>
+              </div>
+              <div id="preview"></div>
+            </div>
+          </section>
+        </div>
+        <div class="station">
+          <section class="card">
+            <div class="heading">
+              <h2><i data-i="clock"></i>Timing tower</h2>
+              <span class="muted">Interval · seconds</span>
+            </div>
+            <div id="tower"></div>
+          </section>
+          <section class="card">
+            <div class="heading">
+              <h2><i data-i="flag"></i>Race log</h2>
+            </div>
+            <div id="log"></div>
+          </section>
+        </div>
+      </div>
+      <section class="card telemetry" id="analysis" hidden>
+        <div class="heading">
+          <h2 id="analysisTitle"></h2>
+          <div class="tabs" id="liveTabs">
+            <button data-m="lapTime">Lap time</button
+            ><button data-m="time">Race time</button
+            ><button data-m="remaining">Fuel</button
+            ><button data-m="condition">Tire life</button
+            ><button data-m="gap">Gap</button>
+          </div>
+        </div>
+        <div id="liveNumbers" class="numbers" hidden></div>
+        <div id="livePlot">
+          <div
+            id="trace"
+            tabindex="0"
+            aria-label="Live telemetry, inspect with arrow keys"
+          ></div>
+          <p class="caption" id="traceNote"></p>
+        </div>
+      </section>
+      <footer>
+        Dry conditions · Simulated Formula field · Single class · Session stays
+        in this tab until reload.
       </footer>
     </main>
     <dialog id="modal" aria-labelledby="title">

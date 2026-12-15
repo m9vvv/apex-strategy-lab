@@ -1,5 +1,5 @@
-import { fuelAfter, fuelPenalty } from "./fuel.js";
-import { pitLoss } from "./pitstops.js";
+import { fuelAfter } from "./fuel.js";
+import { driveLap } from "./lap.js";
 import { tireAt, compounds } from "./tires.js";
 
 export const limits = {
@@ -25,6 +25,15 @@ export function validateRace(r) {
     )
       throw new Error(`Check ${key} (${min}–${max}).`);
   }
+  if (
+    r.gains !== undefined &&
+    (!Array.isArray(r.gains) ||
+      r.gains.length !== 3 ||
+      r.gains.some((n) => !Number.isFinite(n) || n < 0 || n > 1))
+  )
+    throw new Error("Set each sector gain between 0 and 1 second.");
+  if (r.km !== undefined && (!Number.isFinite(r.km) || r.km < 0.1 || r.km > 50))
+    throw new Error("Check the circuit length.");
   if (!Number.isInteger(r.done) || r.done < 0 || r.done >= r.laps)
     throw new Error("Distance must exceed laps completed.");
   if (r.done && tireAt("M", r.done, r.severity).condition <= 0)
@@ -72,39 +81,17 @@ export function simulate(r, plan) {
   const rows = [],
     totals = { base: 0, fuel: 0, tires: 0, pits: 0 };
   let stint = 0,
-    age = r.done,
     time = 0;
+  let car = { code: codes[0], age: r.done, load: r.done, remaining: r.fuel };
   for (let lap = r.done + 1; lap <= r.laps; lap++) {
-    const pit = stops[stint] === lap - 1;
-    if (pit) {
-      stint++;
-      age = 0;
-    }
-    const code = codes[stint],
-      tire = tireAt(code, age, r.severity).penalty;
-    const condition = tireAt(code, ++age, r.severity).condition;
-    if (condition <= 0)
-      throw new Error(
-        `Tire exhausted on lap ${lap}. Shorten stint ${stint + 1} or reduce degradation.`,
-      );
-    const n = lap - r.done,
-      fuel = fuelPenalty(r, n),
-      loss = pit ? pitLoss(r) : 0;
-    const pace = r.base + tire + fuel;
-    time += pace + loss;
-    totals.base += r.base;
-    totals.tires += tire;
-    totals.fuel += fuel;
-    totals.pits += loss;
-    rows.push({
-      lap,
-      pace,
-      lapTime: pace + loss,
-      time,
-      condition,
-      code,
-      remaining: Math.max(0, fuelAfter(r, n)),
-    });
+    const change = stops[stint] === lap - 1 ? codes[++stint] : null;
+    car = driveLap(r, car, lap, change);
+    time += car.lapTime;
+    totals.base += r.base + car.evolution;
+    totals.tires += car.tire;
+    totals.fuel += car.mass;
+    totals.pits += car.loss;
+    rows.push({ ...car, time });
   }
   return { ...plan, rows, time, totals, finish: rows.at(-1) };
 }
