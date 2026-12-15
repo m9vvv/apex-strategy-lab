@@ -1,0 +1,133 @@
+#conditions {
+  margin-top: 14px;
+  overflow: hidden;
+}
+.signal,
+.radar,
+.forecast,
+.change {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.signal,
+.radar {
+  padding: 12px var(--pad);
+  justify-content: space-between;
+  font-size: 13px;
+}
+.signal {
+  background: #102723;
+  border-left: 3px solid #43dca8;
+  flex-wrap: wrap;
+}
+.signal strong {
+  color: #43dca8;
+}
+.signal.yellow {
+  background: #2e2617;
+  border-color: #ffd04d;
+}
+.signal.yellow strong {
+  color: #ffd04d;
+}
+.radar > div:first-child {
+  display: grid;
+  min-width: 165px;
+}
+.forecast {
+  flex: 1;
+  gap: 4px;
+}
+.forecast span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  color: var(--sub);
+  font-size: 11px;
+  text-align: center;
+}
+.forecast b {
+  padding: 5px 2px;
+  background: rgba(27, 154, 239, calc(0.07 + var(--prob) * 0.65));
+  border-radius: 4px;
+  color: #bfe9ff;
+  line-height: 1.4;
+}
+.I {
+  --tire: #43dca8;
+}
+.W {
+  --tire: #61acff;
+}
+#traceNote span {
+  color: var(--tire);
+}
+#startForm label.check {
+  display: flex;
+}
+#config {
+  margin: 0 0 14px;
+}
+#config summary {
+  padding: 12px 0;
+}
+#preview .unavailable {
+  white-space: normal;
+  font-size: 11px;
+  color: #ff9595;
+}
+#preview table {
+  font-size: 12px;
+}
+#liveTabs,
+#tabs {
+  flex-wrap: wrap;
+}
+.change {
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 13px;
+  background: #162533;
+  border-radius: 6px;
+  margin-top: 10px;
+  gap: 6px 16px;
+}
+.change b {
+  color: var(--cyan);
+}
+@media (max-width: 900px) {
+  .signal {
+    gap: 5px 14px;
+  }
+  .radar {
+    display: block;
+  }
+  .radar > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .forecast {
+    flex-wrap: wrap;
+  }
+  #liveTabs button {
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  .forecast span {
+    flex: 1 0 14%;
+  }
+  #preview table {
+    font-size: 11px;
+  }
+  #conditions .signal {
+    font-size: 12px;
+  }
+}
+footer a {
+  width: fit-content;
+  margin: 0 auto 12px;
+  color: var(--cyan);
+}

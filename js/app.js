@@ -33,7 +33,11 @@ let race,
   metric = "pace",
   hidden = new Set();
 initIcons();
-initRace({ show, escape, getSetup: () => (run() ? { race, results } : null) });
+const launchSpa = initRace({
+  show,
+  escape,
+  getSetup: () => (run() ? { race, results } : null),
+});
 $("labGraph").onclick = () => switchView("lab", false);
 $("labStats").onclick = () => switchView("lab", true);
 function openLab() {
@@ -247,6 +251,8 @@ function chart() {
       }),
   );
   $("note").textContent = {
+    corrected:
+      "Pace minus the fuel mass cost. Tire wear and track evolution remain.",
     pace: "On-track pace including tire warm-up. Pit losses excluded.",
     lapTime: "Pit loss is charged to the lap following each stop.",
     time: "Cumulative elapsed time including pit stops.",
@@ -436,8 +442,13 @@ $("scenarios").onclick = () => {
  <h3>Catalunya undercut</h3><p>P6 after 18 of 66 laps · Mediums at 42% wear · 27°C air / 45°C track · 22.4 s pit loss.</p>
  <p>Compare pitting now for hards, extending to lap 27 and running medium–medium–soft. The model calculates remaining clean-air time only. Position and temperatures are context. Choose Live Race after loading to try the same decision against rivals. Use New race if a session is running.</p>
  <button class="primary" id="challenge">Load Catalunya scenario</button>
+ <h3>Spa · GT3 rain exercise</h3><p>Approx. 34 minutes left · 60% chance of rain in about 15–20 minutes. Try saving fuel, fitting slicks or waiting for the wet crossover. Fixed 14-lap exercise.</p><button id="spa">Start Spa exercise</button>
  <h3>Pre-race start</h3><p>Return to lap one with default settings for the selected circuit.</p><button id="start">Load full race</button>`,
   );
+  $("spa").onclick = () => {
+    modal.close();
+    launchSpa();
+  };
   $("challenge").onclick = () => {
     openLab();
     load(setup(0, true));
@@ -461,6 +472,6 @@ $("guide").onclick = () =>
 <p>Stats lets you inspect lap timing, tire wear and fuel. Use the slider or step through laps.</p>
 <h3>Run a live race</h3><p>Choose a lab strategy and a seed. Advance keeps your current tires. Longer runs pause at a planned stop or when wear reaches 75%. Next event also stops for position changes, rival stops and fuel warnings. Pit now changes tires and advances one lap. Only you can pit your car.</p>
 <p>Compare stopping now with staying out for several laps. Match the delay to a rival’s planned stop to test an undercut, or stay out beyond their stop to test an overcut. Both branches replay the same field through the same lap. Monitor the finish fuel projection. If you run out of fuel or usable tires, restart.</p>
-<p>Switching tabs preserves your race. Reloading clears it. Weather, cautions and refueling are future work.</p>`,
+<p>Switching tabs preserves your race. Reloading clears it. Enable dynamic conditions at race start to see the rain radar, wet compounds and caution effects. Weather is a lap-based forecast. Select Compounds to compare fresh pace at different wetness. The dry Strategy Lab retains the original reference model. Refueling is planned for Phase 4.</p>`,
   );
 load(setup());

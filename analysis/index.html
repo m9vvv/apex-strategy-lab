@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decision report · Apex Strategy Lab</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="report.css" />
+    <script type="module" src="./report.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="links">
+        <a href="../">← Strategy Lab</a
+        ><a href="trials.csv" download>Download CSV</a>
+      </div>
+      <p class="cap">Apex Strategy Lab &nbsp; / &nbsp; Phase 3</p>
+      <h1>How often was the call right?</h1>
+      <p>2,000 seeded decisions · 8,000 matched replays · 12 cars per field</p>
+      <p>Measured inside the simulator. Real race telemetry was unavailable.</p>
+      <div class="views">
+        <button id="focus" aria-pressed="true">Focused decisions</button
+        ><button id="full" aria-pressed="false">All four options</button>
+      </div>
+      <section class="card">
+        <div id="summary" aria-live="polite">Reading trials…</div>
+        <p id="scope"></p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Hit rate</th>
+                <th>95% interval</th>
+                <th>Within 1 s</th>
+                <th>Mean lost</th>
+                <th>95th pct. lost</th>
+              </tr>
+            </thead>
+            <tbody id="table"></tbody>
+          </table>
+        </div>
+        <p>
+          A hit includes any choice within 0.01 s of the quickest replay. Time
+          lost measures the difference from that quickest replay. The cyan bars
+          show hit rates across 500 seeds per setting.
+        </p>
+      </section>
+      <section class="card">
+        <h2>Inspect a decision</h2>
+        <div class="selectors">
+          <label>Exercise<select id="scenario"></select></label
+          ><label
+            >Outcome<select id="outcome">
+              <option>All seeds</option>
+              <option>Miss</option>
+              <option>Tied hit</option>
+              <option>Unique hit</option>
+            </select></label
+          ><label>Seed<select id="seed"></select></label>
+        </div>
+        <div id="example" aria-live="polite"></div>
+      </section>
+      <section class="card">
+        <h2>What the averages hide</h2>
+        <p>
+          <strong>Silverstone</strong> · Fitting intermediates immediately won
+          only 46.6% of the timing comparisons. It still saved 3.35 s on average
+          over waiting four laps. Inspect seeds 300001 and 300004 to see why.
+        </p>
+        <p>
+          <strong>Spa</strong> · The forecast saved 17.68 s on average versus
+          immediately fitting slicks. Against always staying out the advantage
+          fell to 0.08 s, with a 95% interval of −0.04 to +0.20 s.
+        </p>
+        <p>
+          <strong>Window length</strong> · Only Spa covers the simulated finish.
+          A plan that skips a mandatory stop until after a ten-lap preview can
+          appear quick. Staying out and waiting for rain can tie on a dry track.
+        </p>
+        <div class="links">
+          <a
+            href="https://github.com/m9vvv/apex-strategy-lab/blob/main/analysis/REPORT.md"
+            >Full report and methodology ↗</a
+          >
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

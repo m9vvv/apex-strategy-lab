@@ -100,3 +100,42 @@ Fork the current state. Fit the same chosen tire now in one branch and after 1�
 Elapsed savings compare the player's own times. The rival margin is rival crossing time minus player crossing time. A positive margin means the player leads. The difference in these margins can differ from the player's own time saving because the rival also encounters traffic. The preview makes no claim of full-distance optimality or future feasibility. Keep checking fuel and tire life beyond the preview.
 
 No lap can be completed on exhausted tires, without fuel or in violation of the final compound rule. The session reports retirement when no legal next lap is possible with the available sets and pace choices. The player can run out of resources through earlier decisions. There is no automatic corrective pit or pace change. Weather, race control incidents and endurance rules are outside Phase 2.
+
+## Phase 3 · Dynamic Live Race
+
+The dry lab and the unchecked dynamic option keep the preceding reference calculations. The enabled option uses the following extensions. They are synthetic sensitivity assumptions. The original dry offsets remain because a cold hard can be slower on its out-lap and become faster than a worn medium after warming up. A plan legal in the dry reference can require changes as conditions evolve.
+
+### Tire and surface accounting
+
+Each set has a target temperature in °C. Soft, medium, hard, intermediate and wet use 98, 100, 103, 78 and 66. The displayed operating band is ±4°C around the target. An already running snapshot starts at target. A new set starts 20°C below. Use the start temperature for the current lap cost, update temperature at the end, and reset accumulated heat damage on a tire change.
+
+- Cold cost replaces the two-lap reference warm-up. Multiply the compound's warm coefficient by the square of the positive temperature deficit divided by 20°C. Reversible hot cost is 0.009 s times the square of degrees above the upper band edge. Permanent damage adds 0.002 s per squared degree above target + 7°C at lap end and stays on the set.
+- End temperature travels 55% of the distance toward equilibrium. Start with target plus 0.42 times track °C above 35. Adjust by +8 for push, −5 for preserve or −3 for saving. Subtract 28 times (1 − control wear multiplier). For slicks subtract 16 × wetness. For intermediate and wet add 30 × dryness deficit, defined as the positive shortfall of wetness below 0.32 and 0.60 respectively.
+- Multiply effective wear laps by the selected mode's wear factor, control wear factor, 1 + 0.0015 × (mean kg − 50), and 1 + 0.006 × (track °C − 35). For I/W multiply again by 1 + twice the dryness deficit. Physical tire age still advances by one. The degradation rate in Stats is the change in degradation from the preceding lap on the same set.
+- I/W each have three sets. They count as distinct compounds under the optional two-compound rule. Intermediate coefficients in the dry table's order are 0.65, 0.033, 0.001, 2.65, 0.60. Full wet uses 1.25, 0.028, 0.0009, 2.25, 0.70.
+- Surface cost at mean lap wetness w is 5w seconds plus 27w² for slicks, 20(w − 0.43)² for intermediates, or 17(1 − w)² for wets. Crossover compares a fresh medium, intermediate and wet by offset plus surface cost. It is a grip reference. The forecast also includes stops, age, temperature and traffic.
+- Fuel-corrected pace is on-track time minus mean fuel mass cost. It retains the effects of weather, traffic, control and track evolution. The delta view groups driver, track, weather and control changes under Other.
+
+### Forecast and drainage
+
+One shower can occur with probability p. Onset is uniform over the inclusive lap range. If m of N onset slots remain and rain has not arrived, the remaining probability is (p × m/N) / (1 − p + p × m/N), or zero if no slots remain. The radar counts possible onsets overlapping each lap times the conditional probability per slot. Once rain arrives its configured duration and intensity are known. Radar percentages are correlated across laps.
+
+Wetness is bounded to [0,1]. With normalized intensity i, configured drainage d and dry temperature T, the lap update adds 0.24i(1 − 0.46w) and removes d × (1 + 0.012(T − 35)) × (1 − 0.8i). Surface temperature is T − 8w. Costs use mean conditions over a lap. Rivals react to the last observed wetness, approximate remaining gain over at most eight laps and compare with the pit price. Low tire condition, a caution or exhausted stock can override plans. Tower pit plans remain the original references. An unfinishable rival retires.
+
+### Race control
+
+A signal sampled after each eligible green lap governs the next lap. A mixed event selects SC, VSC or FCY with equal probability. Events cannot overlap. Each lasts the configured number of laps. The chance of at least one event across n independent green opportunities is 1 − (1 − p)^n. Multiply by the mean possible lane saving for the isolated pit opportunity estimate. It assumes an immediate stop at the first signal. Service time is always paid in full.
+
+| Flag | Fuel factor | Wear factor | Transit factor | Controlled time / base |
+|---|---:|---:|---:|---:|
+| SC | 0.55 | 0.42 | 0.42 | 1.56 |
+| VSC | 0.69 | 0.62 | 0.62 | 1.36 |
+| FCY | 0.61 | 0.50 | 0.51 | 1.47 |
+
+Under a flag the common on-track lap time is the controlled multiple of baseline plus 5w. SC also subtracts the smaller of 55% of opening gap to the leader and 24% of base lap time. VSC and FCY preserve non-pitting gaps. No on-track passing is resolved on controlled laps. Control in Stats is the signed adjustment from ordinary free pace to that target. The first green lap after a caution adds 0.35 s. Caution periods affect burn, temperature and wear even though the speed target overrides pace.
+
+### Decision windows
+
+Dynamic previews compare 12 matched projections using stratified shower probability and separate fixed seed streams for future cautions and passing. Known car states and original plans are shared. No hidden future race seed is read for these forecasts. The short sample can miss rare events. A branch must complete all paths to rank. The default window is the longer of ten laps and the delay plus three, capped at the finish. Spa covers the remaining distance. Stay out makes no stop. Wait for wet takes the first observed crossover to I or W and makes no later stop. No reservation for stops after the window is charged. See [the statistical report](analysis/REPORT.md).
+
+Spa is a 14-lap approximation at 142 s baseline and 2.6 kg/lap. Tire age begins at 18 and the relative counter runs through 32. Starting fuel is 34 kg. Rivals use saving pace. P4 starts 11 seconds behind P3 and four ahead of P5. The default shower chance is 60% over laps 7–9 from the snapshot, approximately 15–20 minutes. The configured window follows lap count rather than wall time.

@@ -1,6 +1,6 @@
 import { lengthKm } from "../data/circuits.js";
 import { clock } from "./charts.js";
-import { tires } from "../engine/tires.js";
+import { tires, optimum } from "../engine/tires.js";
 import { modes } from "../engine/lap.js";
 
 export const signed = (n, d = 2) =>
@@ -54,6 +54,9 @@ export function stats(el, series, r) {
     next.disabled = i === rows.length - 1;
     el.querySelector("output").textContent = "L" + x.lap;
     slider.setAttribute("aria-valuetext", "Lap " + x.lap);
+    const prevRow = rows[i - 1],
+      target = optimum[x.code];
+    const diff = (k) => signed(x[k] - prevRow[k], 3);
     const reserve = x.remaining - r.burn * (r.laps - x.lap);
     el.querySelector(".statDetail").innerHTML = `
    <div class="statGroups">
@@ -63,6 +66,7 @@ export function stats(el, series, r) {
      ["Traffic", sec(x.traffic)],
      ["Pit loss", sec(x.loss)],
      ["Elapsed", clock(x.time)],
+     ["Fuel-corrected", x.corrected.toFixed(3) + " s"],
    ])}
    ${group("Fuel", [
      ["Remaining", kg(x.remaining)],
@@ -70,17 +74,36 @@ export function stats(el, series, r) {
      ["Used so far", kg(a.fuel)],
      ["Mass penalty", sec(x.mass)],
      ["Finish reserve", signed(reserve) + " kg"],
+     ...(x.temperature == null
+       ? []
+       : [
+           ["Wetness", pct(x.wetness)],
+           ["Weather", sec(x.weather)],
+           ["Race control", x.flag.toUpperCase()],
+         ]),
    ])}
    ${group(tires[x.code].name + " tires", [
      ["Age", x.age + " laps"],
      ["Life left", pct(x.condition)],
      ["Wear this lap", pct(x.wear)],
      ["Degradation", sec(x.degradation)],
-     ["Warm-up", sec(x.warm)],
+     [
+       "Change per lap",
+       prevRow && x.age > 1 ? diff("degradation") + " s" : "—",
+     ],
+     ["Cold loss", sec(x.warm)],
+     ...(x.temperature == null
+       ? []
+       : [
+           ["Tire temp", x.temperature.toFixed(1) + "°C"],
+           ["Window", target - 4 + "–" + (target + 4) + "°C"],
+           ["Heat loss", sec(x.heatLoss)],
+         ]),
    ])}</div>
-   <p class="formula"><b>L${x.lap} · ${modes[x.mode].label}</b> &nbsp; ${r.base.toFixed(2)} base ${x.evolution ? signed(x.evolution) + " track " : ""}${signed(x.mass)} fuel ${signed(x.tire)} tires ${signed(x.driver)} pace ${signed(x.traffic)} traffic ${signed(x.loss)} pits = <b>${sec(x.lapTime)}</b></p>
+   <p class="formula"><b>L${x.lap} · ${modes[x.mode].label}</b> &nbsp; ${r.base.toFixed(2)} base ${x.evolution ? signed(x.evolution) + " track " : ""}${signed(x.mass)} fuel ${signed(x.tire)} tires ${signed(x.driver)} pace ${x.weather ? signed(x.weather) + " weather" : ""} ${x.control ? signed(x.control) + " control" : ""} ${signed(x.traffic)} traffic ${signed(x.loss)} pits = <b>${sec(x.lapTime)}</b></p>
+   ${prevRow ? `<div class="change"><b>L${prevRow.lap} → L${x.lap} · ${diff("lapTime")} s</b><span>Fuel ${diff("mass")}</span><span>Tires ${diff("tire")}</span><span>Traffic ${diff("traffic")}</span><span>Pit ${diff("loss")}</span><span>Other ${signed(x.driver + x.control + x.weather + x.evolution - (prevRow.driver + prevRow.control + prevRow.weather + prevRow.evolution), 3)}</span></div>` : ""}
    <p class="caption">L${rows[0].lap}–${x.lap} · Avg speed ${((lengthKm(r) * 3600) / a.average).toFixed(1)} km/h · Best ${sec(a.best)} · Mean ${sec(a.average)} · Traffic ${sec(a.traffic)} · Pits ${sec(a.pits)}</p>
-   <p class="caption">Timing includes pit laps. Tire time includes compound offset, degradation and warm-up. Wear is percentage points used. Finish reserve assumes balanced pace from here. Values rounded independently.</p>`;
+   <p class="caption">Timing includes pit laps. Fuel-corrected pace excludes pit and mass cost. Tire time includes compound offset, degradation and temperature. Negative changes mean time saved. Wear is percentage points used. Finish reserve assumes balanced pace from here. Values rounded independently.</p>`;
   }
   if (select) select.onchange = update;
   slider.oninput = update;

@@ -1,10 +1,21 @@
 # Apex Strategy Lab
 
-Compare dry-weather Formula race strategies on an iPad, phone or computer. The lab and Live Race run entirely in your browser. All circuit profiles and performance coefficients are synthetic. This is an educational time model without real-world calibration.
+Compare race strategies in dry and changing conditions on an iPad, phone or computer. The lab and Live Race run entirely in your browser. All circuit profiles and performance coefficients are synthetic. This is an educational time model without real-world calibration.
+
+[Read the Phase 3 decision report](analysis/REPORT.md) · [Inspect individual seeds after deployment](https://m9vvv.github.io/apex-strategy-lab/analysis/)
+
+## Try Phase 3
+
+- For changing conditions, choose **Live Race → Weather & race control**. Set shower chance, arrival range (laps from session start), duration, intensity, drainage, initial wetness, surface temperature and caution settings. Alternatively, turn off dynamic conditions to replay the earlier dry model. The pre-race optimizer remains a fixed-condition reference.
+- **Rain radar** shows the conditional chance of rain on each upcoming lap. The green or yellow banner describes the next lap's race control. Track and tire readings reflect the latest completed lap. Watch for crossover warnings. The I and W options fit intermediates and full wets.
+- **Pit now or extend?** compares 12 forecast paths per action. Staying out for the whole window can postpone a stop beyond the preview. Read the separate one-stop comparison to isolate pit timing. You still make the actual pit call. A forecast can miss.
+- **Scenarios → Start Spa exercise** loads P4 with 34 kg of fuel and a possible shower. The last 34 minutes are represented by 14 laps. Lap numbers start after 18 laps on this set. Use Save fuel and inspect the tire crossover. Restart repeats that same field. New race returns to the current lab setup.
+- In **Telemetry**, use Fuel-corrected to remove the mass effect. In dynamic mode you can also see temperature and wetness history. Compounds shows ideal tire costs against wetness. In **Stats**, inspect the previous-lap changes in seconds and the degradation rate. A quicker lap can still use tire life.
+- Tap **Phase 3 · Decision report** at the bottom to open the interactive report in a separate tab. It includes the underlying CSV. The full written report explains hit rates and why a high score can hide frequent ties.
 
 ## Publish from an iPad
 
-1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the Phase 2 pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
+1. Open [Pull requests](https://github.com/m9vvv/apex-strategy-lab/pulls) in Safari. Open the Phase 3 pull request and review **Files changed**. In **Conversation**, tap **Merge pull request** and **Confirm merge**. Skip this step if already merged.
 2. Open [Settings → Pages](https://github.com/m9vvv/apex-strategy-lab/settings/pages). In a narrow window, try the repository’s **…** menu or Safari’s **Request Desktop Website**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**. Select **main** and **/ (root)**. Tap **Save**.
 4. Wait for **pages build and deployment** to turn green under [Actions](https://github.com/m9vvv/apex-strategy-lab/actions). It can take several minutes. Open [Apex Strategy Lab](https://m9vvv.github.io/apex-strategy-lab/). If you see a 404, check the workflow and confirm that index.html is at the top level of main.
@@ -41,9 +52,9 @@ Under **Advanced settings** you can name a custom circuit based on a preset, set
 
 ## How it works
 
-Each lap adds a baseline, average fuel mass times a coefficient, tire pace, warm-up and nonlinear degradation. After each pit visit, the next lap includes lane loss and stationary tire service once. The optimizer checks every legal compound sequence and split for each supported stop count. A race that exceeds fuel or tire limits cannot win.
+In the dry lab each lap adds a baseline, average fuel mass times a coefficient, tire pace, warm-up and nonlinear degradation. After each pit visit, the next lap includes lane loss and stationary tire service once. The optimizer checks every legal compound sequence and split for each supported stop count. A race that exceeds fuel or tire limits cannot win.
 
-Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Phases 1 and 2 are implemented. Live Race uses synthetic opponents and seeded passing. Racing is dry, single-class and lap-based. There are no weather events, cautions, refueling or Monte Carlo forecasts yet.
+Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Phases 1–3 are implemented. Racing remains single-class and lap-based. Refueling, timed finishes and large user-configurable Monte Carlo studies are planned.
 
 ## Update the website
 
