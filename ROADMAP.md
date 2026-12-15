@@ -10,11 +10,13 @@ Responsive browser lab, eight editable dry race presets, deterministic lap simul
 - Seeded dirty air and passing model, Catalunya P6 traffic and matched pit-window comparisons against an identified rival.
 - Custom circuit profiles, sector grip gains, passing difficulty and traffic intensity. Stats beside Telemetry in both views.
 
-## Phase 3 • Dynamic conditions — planned
+## Phase 3 • Dynamic conditions — implemented
 
 - Progressive rainfall, drainage, drying, uncertain forecasts, wetness, intermediates and wets, crossover decisions and dynamic pit windows.
-- Safety cars, VSC, full-course yellow, configurable duration and probability, field compression, restarts and changed fuel, wear and pit loss. Test cumulative probability as 1 − (1 − p)^n for independent laps. Consider red flags later.
-- Spa rain exercise with 34 minutes left, 60% chance of rain in 15–20 minutes and limited fuel. Compare fresh slicks, saving and waiting. Integrate the full timed GT3 exercise with Phase 4.
+- Safety cars, VSC, full-course yellow, configurable duration and probability, field compression, restarts and changed fuel, wear and pit loss. Tested cumulative probability as 1 − (1 − p)^n for independent laps. Consider red flags later.
+- Spa rain exercise with 34 minutes left, 60% chance of rain in 15–20 minutes and limited fuel. Compare fresh slicks, saving and waiting. Uses a 14-lap approximation until timed GT3 racing in Phase 4.
+
+- Temperature, thermal damage, fuel-corrected pace and a reproducible 2,000-decision benchmark.
 
 ## Phase 4 • Endurance racing — planned
 

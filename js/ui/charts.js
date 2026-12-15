@@ -10,6 +10,10 @@ export function clock(seconds) {
   );
 }
 const units = {
+  corrected: "s",
+  temperature: "°",
+  wetness: "%",
+  offset: "s",
   gap: "s",
   remaining: "kg",
   condition: "%",
@@ -20,7 +24,7 @@ const units = {
 export function drawChart(el, series, metric) {
   const w = el.clientWidth,
     h = el.clientHeight;
-  const left = 45,
+  const left = 53,
     right = w - 17,
     top = 15,
     bottom = h - 32;
@@ -62,7 +66,7 @@ export function drawChart(el, series, metric) {
       continue;
     svg += `<path class="grid vertical" d="M${x(i)} ${top}V${bottom}"/><text x="${x(i)}" y="${bottom + 22}" text-anchor="middle">${first + i}</text>`;
   }
-  svg += `<text x="5" y="${bottom + 22}">Lap</text>`;
+  svg += `<text x="5" y="${bottom + 22}">${metric === "offset" ? "Wet %" : "Lap"}</text>`;
   for (const s of series) {
     const path = s.rows
       .map((r, i) => (i ? "L" : "M") + x(i) + " " + y(value(r)))
@@ -88,7 +92,7 @@ export function drawChart(el, series, metric) {
         .join("");
     tip.hidden = false;
     tip.innerHTML =
-      "<strong>Lap " +
+      (metric === "offset" ? "<strong>Wetness % · " : "<strong>Lap ") +
       (index + first) +
       "</strong>" +
       series

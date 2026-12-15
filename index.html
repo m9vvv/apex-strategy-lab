@@ -7,6 +7,7 @@
     <title>Apex Strategy Lab</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./live.css" />
+    <link rel="stylesheet" href="./conditions.css" />
     <script type="module" src="./js/app.js"></script>
   </head>
   <body>
@@ -109,7 +110,8 @@
                 <button data-m="pace">Lap time</button
                 ><button data-m="time">Race time</button
                 ><button data-m="remaining">Fuel</button
-                ><button data-m="condition">Tire condition</button>
+                ><button data-m="condition">Tire life</button
+                ><button data-m="corrected">Fuel-corrected</button>
               </div>
             </div>
             <div id="labNumbers" class="numbers" hidden></div>
@@ -138,6 +140,9 @@
         </div>
       </div>
       <footer>
+        <a href="./analysis/" target="_blank" rel="noopener"
+          >Phase 3 · Decision report ↗</a
+        >
         Illustrative dry-race model · All circuit and tire values are
         assumptions, not measured telemetry.
       </footer>
@@ -154,6 +159,7 @@
         </div>
       </section>
       <section class="card" id="dashboard" aria-live="polite"></section>
+      <section id="conditions" class="card" hidden></section>
       <div class="views liveViews">
         <button id="wallTab" aria-pressed="true">
           <i data-i="flag"></i>Pit wall</button
@@ -240,6 +246,10 @@
             ><button data-m="remaining">Fuel</button
             ><button data-m="condition">Tire life</button
             ><button data-m="gap">Gap</button>
+            <button data-m="corrected">Fuel-corrected</button
+            ><button data-m="temperature" class="dynamic">Tire °C</button
+            ><button data-m="wetness" class="dynamic">Wetness</button
+            ><button data-m="offset" class="dynamic">Compounds</button>
           </div>
         </div>
         <div id="liveNumbers" class="numbers" hidden></div>
@@ -253,8 +263,11 @@
         </div>
       </section>
       <footer>
-        Dry conditions · Simulated Formula field · Single class · Session stays
-        in this tab until reload.
+        <a href="./analysis/" target="_blank" rel="noopener"
+          >Phase 3 · Decision report ↗</a
+        >
+        Synthetic conditions · Simulated field · Single class · Session stays in
+        this tab until reload.
       </footer>
     </main>
     <dialog id="modal" aria-labelledby="title">

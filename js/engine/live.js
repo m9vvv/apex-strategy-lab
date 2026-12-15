@@ -1,6 +1,20 @@
+import {
+  draw,
+  initialWeather,
+  lapConditions,
+  evolve,
+  controls,
+} from "./conditions.js";
 import { driveLap } from "./lap.js";
 import { simulate } from "./simulation.js";
-import { tireAt, compounds } from "./tires.js";
+import {
+  tireAt,
+  compounds,
+  allCodes,
+  crossover,
+  surface,
+  tires,
+} from "./tires.js";
 
 const names =
   "ALV BEN CHA DIA ELL FAL GRA HAN ITO JON KIM LEI MOL NOV ORT PAT QIN RUI SEN TAN URB VAN WIL XU".split(
@@ -9,23 +23,11 @@ const names =
 // Synthetic passing difficulty in circuit preset order, 0 (open) to 1 (tight).
 export const difficulty = [0.66, 0.37, 0.32, 0.4, 0.45, 0.85, 0.48, 0.74];
 
-// Stateless draws prevent a pit choice from shifting all subsequent random numbers.
-function draw(seed, lap, id, channel) {
-  let x =
-    (seed ^
-      Math.imul(lap + 1, 0x9e3779b9) ^
-      Math.imul(id + 1, 0x85ebca6b) ^
-      Math.imul(channel + 1, 0xc2b2ae35)) >>>
-    0;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
-}
-
 export function createRace(
   r,
   plans,
   {
+    conditions = null,
     grid = 12,
     position = 6,
     reference = 0,
@@ -80,7 +82,10 @@ export function createRace(
       }
     }
     const code = plan.codes[0],
-      offset = id * (r.done ? 1.15 : 0.38);
+      offset =
+        r.spa && position === 4
+          ? [0, 3, 6, ...Array.from({ length: grid }, (_, i) => 17 + 4 * i)][id]
+          : id * (r.done ? 1.15 : 0.38);
     return {
       id,
       me,
@@ -101,7 +106,9 @@ export function createRace(
     };
   });
   return {
-    r: { ...r },
+    r: { ...r, ...(conditions ? { I: 3, W: 3 } : {}) },
+    weather: conditions ? initialWeather(conditions) : null,
+    retired: [],
     seed,
     traffic,
     passing,
@@ -121,7 +128,10 @@ function checkChoice(s, change) {
   const c = player(s);
   if (change) {
     if (!s.lap) throw new Error("Complete a lap before pitting.");
-    if (!compounds.includes(change) || stock(s, change) < 1)
+    if (
+      !(s.weather ? allCodes : compounds).includes(change) ||
+      stock(s, change) < 1
+    )
       throw new Error("No fresh set available.");
   }
   if (
@@ -170,30 +180,144 @@ function resolve(s, field) {
   }
 }
 
+// Estimate rivals' weather decisions solely from observed wetness.
+// Recover from changed pit schedules using stock and actual tire life.
+function rivalAction(s, car, env) {
+  const scheduled = car.plan.stops.indexOf(s.lap);
+  if (!s.weather) return scheduled < 0 ? null : car.plan.codes[scheduled + 1];
+  if (!s.lap) return null;
+  const fresh = allCodes.filter(
+    (c) => s.r[c] > car.used.filter((k) => k === c).length,
+  );
+  const dry = fresh.filter((c) => compounds.includes(c));
+  const w = s.weather.wet,
+    best = crossover(w);
+  const fallback = dry.includes("H") ? "H" : dry[0];
+  const switchTo = best === "M" ? fallback : best;
+  const left = s.r.laps - s.lap;
+  const changeDue = s.r.rule && new Set(car.used).size === 1 && left === 1;
+  if (changeDue) return fresh.find((c) => c !== car.code);
+  const planning = car.plan.codes[scheduled + 1];
+  const isWet = !compounds.includes(car.code);
+  const cost = (c) => tires[c].offset + surface(c, w);
+  if (
+    fresh.includes(switchTo) &&
+    switchTo !== car.code &&
+    (isWet || best !== "M") &&
+    (cost(car.code) - cost(switchTo)) * Math.min(8, left) >
+      s.r.transit * env.transit + s.r.service
+  )
+    return switchTo;
+  const urgent = car.condition < 8 && left > 1;
+  const cheap = env.flag !== "green" && car.condition < 38 && left > 4;
+  if ((urgent || cheap) && fresh.length)
+    return fresh.includes(switchTo) ? switchTo : fresh[0];
+  if (
+    scheduled >= 0 &&
+    !isWet &&
+    best === "M" &&
+    car.age >= 3 &&
+    fresh.includes(planning)
+  )
+    return planning;
+  return null;
+}
+
+// The control car sets a common lap delta. Only SC closes existing gaps,
+// bounded to avoid an impossible catch-up lap. Service remains stationary.
+function neutralize(s, field, env) {
+  const lead = s.cars[0].time;
+  const delta = s.r.base * (1 + env.slow) + 5 * env.wet;
+  for (const item of field) {
+    const gap = item.car.time - lead;
+    const compress =
+      env.flag === "SC" ? Math.min(gap * 0.55, s.r.base * 0.24) : 0;
+    const x = item.row;
+    x.control = delta - compress - x.pace;
+    x.pace += x.control;
+    x.lapTime = x.pace + x.loss;
+    item.end = item.car.time + x.lapTime;
+  }
+}
+
 export function step(s, { mode = "balanced", change = null } = {}) {
   if (s.lap >= s.r.laps) throw new Error("Race complete.");
   checkChoice(s, change);
   const lap = s.lap + 1;
-  const field = s.cars.map((car) => {
-    const pit = car.me
-      ? change
-      : car.plan.stops.includes(s.lap)
-        ? car.plan.codes[car.used.length]
-        : null;
-    const row = driveLap(s.r, car, lap, pit, car.me ? mode : "balanced");
+  const weather = s.weather ? evolve(s.weather, s.seed) : null;
+  const env = weather ? lapConditions(s.weather, weather) : null;
+  const events = [],
+    retired = [...s.retired],
+    field = [];
+  if (weather) {
+    if (weather.flag !== s.weather.flag)
+      events.push(controls[weather.flag].label + " next lap");
+    if (weather.rain !== s.weather.rain)
+      events.push(weather.rain ? "Rain started" : "Rain stopped");
+    if (crossover(weather.wet) !== crossover(s.weather.wet))
+      events.push("Crossover to " + tires[crossover(weather.wet)].name);
+  }
+  for (const car of s.cars) {
+    let pit = car.me ? change : rivalAction(s, car, env);
+    let row;
+    const drive = (code) =>
+      driveLap(
+        s.r,
+        car,
+        lap,
+        code,
+        car.me ? mode : s.r.spa ? "save" : "balanced",
+        env,
+      );
+    if (car.me || !env) row = drive(pit);
+    else {
+      for (const choice of new Set([pit, null, ...allCodes])) {
+        if (
+          choice &&
+          (!s.lap || car.used.filter((k) => k === choice).length >= s.r[choice])
+        )
+          continue;
+        if (
+          s.r.rule &&
+          lap === s.r.laps &&
+          new Set([...car.used, choice || car.code]).size < 2
+        )
+          continue;
+        try {
+          row = drive(choice);
+          pit = choice;
+          break;
+        } catch (err) {
+          if (!/exhausted|Insufficient/.test(err.message)) throw err;
+        }
+      }
+      if (!row) {
+        retired.push(car.name);
+        events.push(car.name + " retired");
+        continue;
+      }
+    }
     row.pit = !!pit;
-    return { car, row, end: car.time + row.lapTime };
-  });
-  resolve(
-    s,
-    field.filter((f) => !f.row.pit),
-  );
+    if (env?.restart) {
+      row.control = 0.35;
+      row.pace += 0.35;
+      row.lapTime += 0.35;
+    }
+    field.push({ car, row, end: car.time + row.lapTime });
+  }
+  if (env?.slow) neutralize(s, field, env);
+  else
+    resolve(
+      s,
+      field.filter((f) => !f.row.pit),
+    );
   field.sort((a, b) => a.end - b.end);
-  const events = [];
+
   const cars = field.map(({ car, row, end }, i) => {
     row.traffic = Math.max(0, end - car.time - row.lapTime);
     row.pace += row.traffic;
     row.lapTime = row.pace + row.loss;
+    row.corrected = row.pace - row.mass;
     row.time = end - car.offset;
     row.gap = end - field[0].end;
     row.position = i + 1;
@@ -201,6 +325,8 @@ export function step(s, { mode = "balanced", change = null } = {}) {
     const { age, load, remaining, code, condition } = row;
     return {
       ...car,
+      temperature: row.temperature,
+      damage: row.damage,
       age,
       load,
       remaining,
@@ -211,7 +337,7 @@ export function step(s, { mode = "balanced", change = null } = {}) {
       rows: [...car.rows, row],
     };
   });
-  const next = { ...s, cars, lap };
+  const next = { ...s, cars, lap, weather, retired };
   const me = player(next);
   if (place(next) !== place(s))
     events.unshift(`P${place(s)} → P${place(next)}`);
@@ -243,6 +369,9 @@ export function advance(s, mode, count, untilEvent = false) {
       state = next;
       if (
         (event && untilEvent) ||
+        (event &&
+          state.weather &&
+          /Crossover|next lap|Rain started/.test(state.events[0].text)) ||
         nextPit(player(state), state.lap) === state.lap ||
         (player(state).condition <= 25 && player(s).condition > 25)
       )
@@ -257,6 +386,7 @@ export function advance(s, mode, count, untilEvent = false) {
 // Both branches use the same laps, target driver and random draws. The
 // target is kept by ID even if the two cars swap places.
 export function compare(s, { mode, change, delay, target }) {
+  if (s.weather) throw new Error("Use forecast estimates for dynamic races.");
   if (!Number.isInteger(delay) || delay < 1 || delay > 10)
     throw new Error("Use a delay of 1–10 laps.");
   const rival = s.cars.find((c) => !c.me && c.id === target);
@@ -295,13 +425,16 @@ export function compare(s, { mode, change, delay, target }) {
 export function retirement(s) {
   if (s.lap === s.r.laps) return "";
   const c = player(s);
-  if (c.remaining + 1e-8 < s.r.burn * 0.92)
+  const env = s.weather
+    ? lapConditions(s.weather, evolve(s.weather, s.seed))
+    : null;
+  if (c.remaining + 1e-8 < s.r.burn * 0.92 * (env?.burn ?? 1))
     return "Insufficient fuel even in Save fuel.";
-  for (const change of [null, ...compounds]) {
+  for (const change of [null, ...(s.weather ? allCodes : compounds)]) {
     for (const mode of ["save", "preserve"]) {
       try {
         checkChoice(s, change);
-        driveLap(s.r, c, s.lap + 1, change, mode);
+        driveLap(s.r, c, s.lap + 1, change, mode, env);
         return "";
       } catch {
         /* try other legal combinations */

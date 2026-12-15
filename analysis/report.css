@@ -1,0 +1,100 @@
+.shell {
+  max-width: 1020px;
+  padding: 25px 0;
+}
+.links,
+.selectors,
+#summary,
+.views {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.links {
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+h1 {
+  margin: 10px 0;
+}
+.cap,
+strong,
+.views [aria-pressed="true"],
+.links a {
+  color: var(--cyan);
+}
+p {
+  color: #bac5d3;
+  line-height: 1.7;
+  margin: 9px 0;
+}
+.views {
+  margin: 22px 0 12px;
+}
+.views button[aria-pressed="true"] {
+  border-color: var(--cyan);
+}
+.card {
+  padding: clamp(12px, 2.5vw, 28px);
+  margin-bottom: 16px;
+}
+#summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 18px;
+}
+#summary b {
+  display: block;
+  font-size: clamp(22px, 3vw, 31px);
+  color: var(--text);
+}
+#summary span {
+  color: var(--sub);
+  font-size: 12px;
+}
+#summary span:first-child b {
+  color: var(--cyan);
+}
+.scroll {
+  overflow: auto;
+  margin-block: 18px;
+}
+#table td:nth-child(2) {
+  background: linear-gradient(90deg, #36d9fa30 var(--v), transparent var(--v));
+}
+#table td:nth-child(2) {
+  color: var(--cyan);
+  font-weight: 700;
+}
+.selectors {
+  margin-block: 15px;
+}
+.selectors label {
+  flex: 1;
+  min-width: 130px;
+}
+.selectors select {
+  appearance: auto;
+  margin-top: 6px;
+}
+tr.highlight {
+  background: #16352c;
+  color: #5ee3b1;
+}
+@media (max-width: 640px) {
+  #summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .views button {
+    flex: auto;
+    padding: 0 7px;
+  }
+  td,
+  th {
+    padding: 9px;
+  }
+  .links a {
+    font-size: 12px;
+  }
+}

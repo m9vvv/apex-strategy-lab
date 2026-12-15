@@ -1,3 +1,13 @@
+import { spa, spaForecast } from "../data/scenarios.js";
+import { controls } from "../engine/conditions.js";
+import {
+  setupConditions,
+  readConditions,
+  conditionsPanel,
+  dynamicPreview,
+  compoundChart,
+} from "./conditions.js";
+import { allCodes, crossover } from "../engine/tires.js";
 import {
   retirement,
   createRace,
@@ -12,7 +22,7 @@ import {
 } from "../engine/live.js";
 import { modes } from "../engine/lap.js";
 import { compounds, tires, tireAt } from "../engine/tires.js";
-import { pitLoss } from "../engine/pitstops.js";
+
 import { circuitName } from "../data/circuits.js";
 import { clock, drawChart } from "./charts.js";
 import { stats, kg, pct, sec, signed } from "./stats.js";
@@ -46,9 +56,15 @@ export function initRace({ show, getSetup, escape }) {
   }
   $("labNav").onclick = () => navigate(false);
   $("liveNav").onclick = () => (state ? navigate(true) : configure());
-  $("newRace").onclick = configure;
-  function configure() {
-    const setup = getSetup();
+  $("newRace").onclick = () => configure();
+  function configure(isSpa = false) {
+    const exercise = isSpa ? spa() : null;
+    const setup = isSpa
+      ? {
+          race: exercise.race,
+          results: exercise.plans.map((p) => ({ ...p, label: p.name })),
+        }
+      : getSetup();
     if (!setup) {
       navigate(false);
       return;
@@ -64,23 +80,47 @@ export function initRace({ show, getSetup, escape }) {
     show(
       "Start a live race",
       `<form id="startForm">
-   <p>${escape(circuitName(race))} · ${race.done ? "After lap " + race.done : "Grid start"} · ${race.laps} laps. Uses the current Strategy Lab settings.</p>
+   <p>${escape(circuitName(race))} · ${race.done ? "After lap " + race.done : "Grid start"} · ${race.laps} laps. ${isSpa ? "14-lap proxy for 34 minutes remaining. P4 starts 11 s behind P3 and 4 s ahead of P5. Use Save fuel." : "Uses the current Strategy Lab settings."}</p>
    <label>Reference strategy<select name="ref">${results.map((p, i) => option(i, p.label + " · " + p.codes.join(" → ") + (p.stops.length ? " · L" + p.stops.join(", L") : ""))).join("")}</select></label>
-   <div class="pair"><label>Cars (2–24)<input type="number" name="grid" required value="12" min="2" max="24"></label><label>Start position<input type="number" name="position" required value="6" min="1" max="24"></label></div>
+   <div class="pair"><label>Cars (2–24)<input type="number" name="grid" required value="12" min="2" max="24"></label><label>Start position<input type="number" name="position" required value="${isSpa ? 4 : 6}" min="1" max="24"></label></div>
    <div class="pair"><label>Traffic intensity<select name="traffic">${option(0.5, "Low")}${option(1, "Normal")}${option(1.5, "High")}</select></label>
    <label>Passing difficulty (%)<input name="passing" type="number" min="0" max="100" value="${Math.round(difficulty[race.track] * 100)}" required></label></div>
    <label>Race seed<input name="seed" type="number" min="0" max="999999" value="42" required></label>
+   ${setupConditions(isSpa ? spaForecast : race.done ? { temp: 45 } : {})}
+   <p id="odds"></p>
    <p>Your plan sets the starting tire and pit reminders. You decide when to pit. Rivals use variations of valid lab plans. ${state ? "Starting replaces the current live session." : ""}</p>
    <p class="error" id="gridError" role="alert"></p><button class="primary">Start race</button></form>`,
     );
     const form = $("startForm");
     form.elements.traffic.value = 1;
+    function odds() {
+      const cfg = readConditions(form);
+      $("odds").textContent = cfg
+        ? "Rain chance " +
+          form.elements.rain.value +
+          "% · Caution " +
+          form.elements.hazard.value +
+          "% per green lap. Adjust above."
+        : "Dry reference model · no weather or flags.";
+    }
+    odds();
+    $("config").oninput = odds;
+    form.elements.dynamic.onchange = () => {
+      odds();
+      $("config").hidden = !form.elements.dynamic.checked;
+      $("config")
+        .querySelectorAll("select,input")
+        .forEach((el) => (el.disabled = $("config").hidden));
+    };
+    form.addEventListener("invalid", () => ($("config").open = true), true);
+
     form.onsubmit = (e) => {
       e.preventDefault();
       const { ref, grid, position, traffic, passing, seed } =
         Object.fromEntries(new FormData(form));
       try {
         initial = createRace(race, results, {
+          conditions: readConditions(form),
           reference: +ref,
           grid: +grid,
           position: +position,
@@ -100,7 +140,7 @@ export function initRace({ show, getSetup, escape }) {
   function restart() {
     state = initial;
     liveView("wall");
-    mode = "balanced";
+    mode = state.r.spa ? "save" : "balanced";
     $("delay").value = "4";
     $("countLaps").value = 5;
     $("target").innerHTML = "";
@@ -169,6 +209,7 @@ export function initRace({ show, getSetup, escape }) {
     }
   };
   new ResizeObserver(() => requestAnimationFrame(plot)).observe($("trace"));
+  return () => configure(true);
 }
 
 function render(warning = "") {
@@ -178,13 +219,20 @@ function render(warning = "") {
     dnf = retirement(state),
     finished = lap === r.laps || !!dnf;
   $("liveTitle").textContent =
-    `${circuitName(r)} · ${cars.length} cars · Seed ${state.seed} · ${dnf ? "Retired" : finished ? "Chequered flag" : "Green flag"}`;
+    `${circuitName(r)} · ${cars.length} cars · Seed ${state.seed} · ${dnf ? "Retired" : finished ? "Chequered flag" : state.weather ? controls[state.weather.flag].label : "Green flag"}`;
   const last = c.rows.at(-1),
     ahead = cars[pos - 2],
     behind = cars[pos];
+  conditionsPanel(state);
+  for (const b of $("liveTabs").querySelectorAll(".dynamic"))
+    b.hidden = !state.weather;
+  if (!state.weather && ["temperature", "wetness", "offset"].includes(view))
+    view = "lapTime";
   const interval = ahead
     ? "+" + sec(c.time - ahead.time) + " to " + ahead.name
-    : sec(behind.time - c.time) + " lead";
+    : behind
+      ? sec(behind.time - c.time) + " lead"
+      : "Sole runner";
   const delta =
     last && ahead
       ? signed(last.lapTime - ahead.rows.at(-1).lapTime) + " s vs " + ahead.name
@@ -213,7 +261,9 @@ function render(warning = "") {
     $("target").innerHTML = cars
       .map((a, i) => (a.me ? "" : option(a.id, "P" + (i + 1) + " · " + a.name)))
       .join("");
-    $("target").value = target || String((ahead || behind).id);
+    $("target").value = cars.some((a) => !a.me && String(a.id) === target)
+      ? target
+      : String((ahead || behind)?.id ?? "");
     const next = nextPit(c, lap);
     $("controlStatus").textContent = "Next lap " + (lap + 1);
     $("planNote").textContent =
@@ -224,7 +274,8 @@ function render(warning = "") {
         ? " after L" + c.plan.stops.join(", L")
         : " · no stops");
     const lastChoice = $("compound").value;
-    $("compound").innerHTML = compounds
+    const available = state.weather ? allCodes : compounds;
+    $("compound").innerHTML = available
       .map((k) =>
         option(
           k,
@@ -237,9 +288,12 @@ function render(warning = "") {
       next == null ? null : c.plan.codes[c.plan.stops.indexOf(next) + 1];
     const afterPit = last?.pit && next != null;
     $("compound").value =
-      [afterPit ? planned : lastChoice, planned, ...compounds].find(
-        (k) => k && stock(state, k) > 0,
-      ) ?? "";
+      [
+        afterPit ? planned : lastChoice,
+        planned,
+        state.r.spa ? "M" : null,
+        ...available,
+      ].find((k) => k && stock(state, k) > 0) ?? "";
     updateDecision();
     if (warning) $("warning").textContent = warning;
   } else {
@@ -257,6 +311,9 @@ function render(warning = "") {
       .map((e) => `<div><b>L${e.lap}</b><span>${e.text}</span></div>`)
       .join("") +
     `<div><b>L${r.done}</b>Session started · P${state.start}</div>`;
+  if (state.retired.length)
+    $("log").innerHTML +=
+      "<div>Retired · " + state.retired.join(", ") + "</div>";
   $("log").scrollTop = 0;
   stats($("liveNumbers"), [{ rows: c.rows }], r);
   plot();
@@ -267,17 +324,30 @@ function updateDecision() {
     c = player(state),
     m = modes[mode],
     change = $("compound").value;
-  const burn = r.burn * m.burn,
-    margin = c.remaining - (r.laps - lap) * burn;
-  const next = tireAt(c.code, c.age + 1, r.severity, c.load + m.wear);
+  const w = state.weather,
+    flag = controls[w?.flag ?? "green"];
+  const burn = r.burn * m.burn * flag.burn;
+  const margin =
+    c.remaining -
+    r.burn *
+      m.burn *
+      (r.laps - lap - Math.min(w?.left ?? 0, r.laps - lap) * (1 - flag.burn));
+
+  const next = tireAt(
+    c.code,
+    c.age + 1,
+    r.severity,
+    c.load + m.wear * flag.wear,
+  );
   $("window").textContent =
-    Math.floor((c.remaining + 1e-8) / burn) + " laps at pace";
+    Math.floor((c.remaining + 1e-8) / (r.burn * m.burn)) + " green laps";
   for (const b of $("modes").children)
     b.setAttribute("aria-pressed", b.dataset.mode === mode);
   $("paceHint").innerHTML =
     `${signed(m.seconds)} s/lap · ${kg(burn)}/lap · ${Math.round(m.wear * 100)}% wear rate · <span class="${margin < -1e-8 ? "error" : ""}">${signed(margin)} kg at finish</span>`;
   $("box").disabled = !lap || !change;
-  $("box").textContent = "Pit now · +" + pitLoss(r).toFixed(1) + " s";
+  $("box").textContent =
+    "Pit now · +" + (r.transit * flag.transit + r.service).toFixed(1) + " s";
   const required = r.rule && new Set(c.used).size === 1;
   $("pitHint").textContent =
     (!lap
@@ -292,12 +362,20 @@ function updateDecision() {
       "Insufficient fuel for this pace. Select Save fuel.";
   else if (!next.condition)
     $("warning").textContent =
-      "Pit before advancing. This set cannot complete the next lap at this pace.";
+      "Tire life near its limit. Consider pitting before advancing.";
   else if (c.condition <= 25)
     $("warning").textContent =
       "Tires past 75% wear. Degradation is accelerating.";
   if (required && lap === r.laps - 1)
     $("warning").textContent = "Final lap. Fit a different compound now.";
+  if (w) {
+    const ref = crossover(w.wet);
+    if (ref !== (compounds.includes(c.code) ? "M" : c.code))
+      $("warning").textContent +=
+        " Wetness favors " +
+        tires[ref].name +
+        " tires at operating temperature.";
+  }
   preview();
 }
 function preview() {
@@ -306,6 +384,8 @@ function preview() {
   const out = $("preview");
   const rival = cars.find((c) => c.id === +$("target").value);
   const delay = +$("delay").value;
+  if (state.weather)
+    return dynamicPreview(state, { mode, change, delay, target: rival?.id });
   const stop = nextPit(rival, lap);
   const stopInfo =
     stop === undefined ? "no more planned stops" : "pits after L" + stop;
@@ -393,6 +473,20 @@ function plot() {
   $("traceNote").textContent = rows.length
     ? "Your laps only · Pit loss included in timing · Gap to leader in seconds."
     : "";
+  if (view === "offset") {
+    drawChart(el, compoundChart(), view);
+    $("traceNote").innerHTML =
+      '<span class="S">Soft</span> · <span class="M">Medium</span> · <span class="H">Hard</span> · <span class="I">Intermediate</span> · <span class="W">Wet</span> — Fresh pace cost vs baseline across 0–100% wetness at optimal temperature. Tap to inspect.';
+    return;
+  }
+  if (view === "corrected")
+    $("traceNote").textContent =
+      "On-track time less fuel mass cost. Traffic, weather and race control remain.";
+  if (view === "temperature")
+    $("traceNote").textContent =
+      "Tire temperature at lap end (°C). See Stats for the compound operating window.";
+  if (view === "wetness")
+    $("traceNote").textContent = "Average track wetness over each lap (%).";
   if (!rows.length) {
     el.textContent = "Advance a lap to start recording telemetry.";
     el.onpointermove = el.onpointerdown = el.onkeydown = null;

@@ -1,0 +1,10 @@
+# Phase 3 decision benchmark
+
+Plan fixed before collecting the scored batch. This evaluates decisions inside the simulator. It cannot validate the model against actual racing.
+
+- Four separate settings, 500 distinct evaluation seeds each, in order starting at 100001, 200001, 300001 and 400001. Twelve cars. Each comparison starts from the same observed state and replays every candidate against the same race seed. No unsuccessful run may silently disappear.
+- Catalunya at lap 18 with dry conditions, and the same snapshot with a high mixed-caution hazard. Compare hard now versus hard four laps later over 10 laps. Silverstone at lap 18 on damp asphalt with uncertain rain. Compare intermediate now versus four laps later over 10 laps. Spa over the last 14 nominal laps at saving pace. Compare a fresh slick, no stop and intermediates at the first observed crossover. All decisions are made before observing the future.
+- Use the live decision estimator's mean elapsed time from separate forecast paths to rank the listed actions. Score an exact hit when the predicted quickest choice finishes within 0.01 s of the best realized time. Report the fraction within one second as well. Regret is the chosen time minus the quickest available time on that seed. These are window outcomes except at Spa. A lower time can still lose positions.
+- Compare with always taking the first listed action. Report scenario-level Wilson 95% intervals for hits, paired mean saving and approximate 95% intervals over independent seed pairs, and tail regret. Summarize ties, misses and uncertainty. No mid-run tuning on evaluation seeds. Keep raw results and reproducible code.
+
+Also score a secondary comparison using the complete four-option live panel on every trial. The additional options can include staying out for the entire preview and may defer a required stop beyond the evaluation window. Use the planned subset to evaluate pit timing without that pit-count difference. The two scores share the same outcomes. The full panel evaluates all four options per seed, including two actions that can coincide on a dry track.

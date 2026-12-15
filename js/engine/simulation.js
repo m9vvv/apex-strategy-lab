@@ -40,7 +40,10 @@ export function validateRace(r) {
     throw new Error(
       "Degradation would exhaust the starting medium before this scenario. Reduce it.",
     );
-  if (fuelAfter(r, r.laps - r.done) < -1e-8)
+  if (
+    fuelAfter(r.spa ? { ...r, burn: r.burn * 0.92 } : r, r.laps - r.done) <
+    -1e-8
+  )
     throw new Error(
       `Not enough fuel. Set at least ${((r.laps - r.done) * r.burn).toFixed(2)} kg or reduce consumption or distance.`,
     );
@@ -85,7 +88,7 @@ export function simulate(r, plan) {
   let car = { code: codes[0], age: r.done, load: r.done, remaining: r.fuel };
   for (let lap = r.done + 1; lap <= r.laps; lap++) {
     const change = stops[stint] === lap - 1 ? codes[++stint] : null;
-    car = driveLap(r, car, lap, change);
+    car = driveLap(r, car, lap, change, r.spa ? "save" : "balanced");
     time += car.lapTime;
     totals.base += r.base + car.evolution;
     totals.tires += car.tire;
