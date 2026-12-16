@@ -1,7 +1,7 @@
+import { gridEntries, sameClass, encounters } from "./multiclass.js";
 import { references } from "./history.js";
 import {
   clamp,
-  peers,
   vehicle,
   tune,
   settings,
@@ -57,12 +57,8 @@ export function createSession(c) {
   if (!p) throw Error("Unknown vehicle or season.");
   const v = vehicle(p);
   verify(c, v);
-  const field = peers(p).filter((q) => q.id !== p.id);
   const cars = [];
-  for (let id = 0; id < c.grid; id++) {
-    const me = id === c.position - 1;
-    const j = me ? -1 : id - (id >= c.position ? 1 : 0);
-    const model = me ? p : (field[j % field.length] ?? p);
+  for (const [id, { me, model, slot }] of gridEntries(c, p).entries()) {
     const spec = me ? v : vehicle(model);
     const cfg = me
       ? c
@@ -83,6 +79,7 @@ export function createSession(c) {
     cars.push({
       id,
       me,
+      slot,
       v: spec,
       cfg,
       perf,
@@ -113,6 +110,7 @@ export function createSession(c) {
     c,
     v,
     cars,
+    playerId: cars.findIndex((a) => a.me),
     seed: c.seed,
     limit: c.hours * 3600,
     laps: v.f1 ? circuits[p.track].laps : 0,
@@ -127,11 +125,14 @@ export function createSession(c) {
     s.startTime = s.time = road ? 9300 : 8100;
     for (const car of cars) {
       car.lap = road ? 74 : 85;
-      car.time =
-        s.time +
-        (road
-          ? [0, 2.2, 6, 9, 12, 19, 22, 35]
-          : [0, 1.7, 3.2, 4.3, 11, 18, 23, 29])[car.id];
+      if (sameClass(car, you(s))) {
+        car.time =
+          s.startTime +
+          (road ? [0, 2.2, 6, 9] : [0, 1.7, 3.2, 4.3])[car.slot - 1];
+      } else {
+        car.lap = Math.floor((car.lap * p.median) / car.v.p.median);
+        car.time = s.startTime - (car.id + 1) * 2;
+      }
       car.offset = car.time;
       car.fuel = car.me
         ? road
@@ -148,9 +149,16 @@ export function createSession(c) {
   }
   return s;
 }
-export const you = (s) => s.cars[s.c.position - 1];
+export const you = (s) => s.cars[s.playerId];
 export const order = (s) =>
-  [...s.cars].sort((a, b) => b.lap - a.lap || a.time - b.time);
+  [...s.cars].sort(
+    (a, b) =>
+      Number(!!a.dnf) - Number(!!b.dnf) || b.lap - a.lap || a.time - b.time,
+  );
+export const classOrder = (s, car = you(s)) =>
+  order(s).filter((b) => sameClass(b, car));
+export const classRank = (s, car = you(s)) =>
+  classOrder(s, car).findIndex((b) => b.id === car.id) + 1;
 export const rank = (s) => order(s).findIndex((x) => x.me) + 1;
 export function copySession(s, forecast = false) {
   return {
@@ -205,7 +213,7 @@ function bestTire(a, w) {
 function gapToCar(s, a) {
   let nearest = Infinity;
   for (const other of s.cars) {
-    if (a === other || other.finished) continue;
+    if (a === other || other.finished || !sameClass(a, other)) continue;
     const dt = a.time - other.time;
     // Most recent crossing or the already scheduled end of the preceding lap.
     const ahead = other.pending?.end <= a.time ? other.pending.end : other.time;
@@ -408,11 +416,11 @@ function schedule(s, a, action) {
   const tire = tireEffect(a, code, env, mode, !!plan.tire, mass);
   if (tire.life <= 0) throw Error("Tires exhausted. Choose a fresh set.");
   const gap = gapToCar(s, a);
-  const traffic =
+  let traffic =
     gap < 2 && !pit.pit && !env.caution ? (1 - gap / 2) * perf.dirty : 0;
   const massLoss = (mass - v.fuel / 2) * v.weight;
   const noise = (draw(s.seed, lap, a.id, 16) - 0.5) * 0.58;
-  const pace =
+  let pace =
     (v.p.median +
       perf.delta +
       massLoss +
@@ -425,6 +433,11 @@ function schedule(s, a, action) {
       modes4[mode][2] +
       (env.night ? 0.28 : 0)) *
     (env.caution ? 1.48 : 1);
+  const hits =
+    env.caution || !s.c.classes ? [] : encounters(s, a, pace, pit.loss);
+  const passing = hits.reduce((cost, x) => cost + x.cost, 0);
+  pace += passing;
+  traffic += passing;
   const end = a.time + pace + pit.loss;
   const drive = (pit.swap ? 0 : a.drive) + pace + pit.transit;
   if (!v.f1 && duty(a, driver) + pace + pit.transit > cfg.limit * 60 + 1e-6)
@@ -447,6 +460,8 @@ function schedule(s, a, action) {
     heat: tire.heat,
     lapTime: pace + pit.loss,
     traffic,
+    passing,
+    hits,
     wearLoss: tire.degrade,
     weather: tire.weather,
     massLoss,
@@ -488,7 +503,7 @@ function complete(s, a) {
   if (
     s.flagAt === null &&
     (s.laps ? x.lap >= s.laps : x.end >= s.limit) &&
-    s.cars.every((b) => b === a || b.lap < x.lap)
+    s.cars.every((b) => b.dnf || b === a || b.lap < x.lap)
   )
     s.flagAt = x.end;
   if (s.flagAt !== null && a.time >= s.flagAt) a.finished = true;
@@ -562,6 +577,9 @@ export function scenario(kind) {
   return {
     ...c,
     scenario: kind,
+    classes: road
+      ? { GTP: 4, LMP2: 1, GTDPRO: 1, GTD: 2 }
+      : { GTP: 2, LMP2: 1, GTDPRO: 4, GTD: 1 },
     position: road ? 2 : 3,
     hours: road ? 6 : 160 / 60,
     ...(road

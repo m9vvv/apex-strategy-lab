@@ -33,7 +33,8 @@ export function vehicle(p) {
     track = circuits[p.track];
   const f1 = p.series === "F1",
     wec = p.series === "WEC",
-    proto = ["GTP", "HYPERCAR"].includes(p.category);
+    lmp2 = p.category === "LMP2",
+    proto = lmp2 || ["GTP", "HYPERCAR"].includes(p.category);
   const field = peers(p),
     ratios = p.sectors.map(
       (t, i) =>
@@ -44,7 +45,8 @@ export function vehicle(p) {
   const straight = [2, 2, 0, 2, 0, 0, 0, 2][p.track];
   const dragIndex = clamp(ratios[straight] - 1, -0.05, 0.05);
   const mass =
-    bop?.mass ?? (f1 ? (p.year === "2026" ? 770 : 798) : proto ? 1040 : 1340);
+    bop?.mass ??
+    (f1 ? (p.year === "2026" ? 770 : 798) : lmp2 ? 950 : proto ? 1040 : 1340);
   const fuel = bop?.litres
     ? round(bop.litres * 0.75)
     : f1
@@ -86,7 +88,7 @@ export function vehicle(p) {
       : ((fuel * 0.967) / range) * (1 + 0.25 * dragIndex),
     3,
   );
-  const energy = bop?.energy ?? (proto ? 900 : wec ? 680 : 0);
+  const energy = bop?.energy ?? (lmp2 ? 0 : proto ? 900 : wec ? 680 : 0);
   const use = energy ? round((energy / range) * (1 + 0.5 * dragIndex), 3) : 0;
   const flow = round(fuel / (f1 ? 1 : wec ? 38 : 40), 3);
   const service = f1 ? 2.5 : wec ? 12 : 15;
@@ -236,7 +238,7 @@ export function verify(c, v) {
       throw Error("Check race settings and limits.");
   };
   for (const [key, l, h] of [
-    ["grid", 2, 16],
+    ["grid", 2, c.classes ? 24 : 16],
     ["position", 1, c.grid],
     ["seed", 0, 999999],
     ["sets", 2, 100],

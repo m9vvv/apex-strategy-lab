@@ -1,3 +1,4 @@
+import { eventClasses } from "../engine/multiclass.js";
 import { references } from "../engine/history.js";
 import { vehicle, tune, settings, defaultTune } from "../engine/vehicle.js";
 import { validation } from "../engine/engineer.js";
@@ -92,6 +93,14 @@ export function garage(p, start, exercise, resume) {
     c = settings(p);
   const num = (k, label, min, max, step) =>
     number(k, label, c[k], min, max, step);
+  const classes = eventClasses(p);
+  const mixed = classes.length > 1;
+  const field = mixed
+    ? `<div class="e-entry">
+  <label><input type="checkbox" id="e-mix" checked> Multiclass race</label>
+  <div id="e-list">${grid(classes.map((k) => number("cars-" + k, k + (k === p.category ? " · You" : ""), k === p.category ? 4 : classes.length > 2 ? 2 : 4, k === p.category ? 1 : 0, 23, 1)).join(""))}
+  <p id="e-total"></p></div></div>`
+    : "";
   const race = grid(
     (v.f1
       ? `<label>Distance<strong>${circuits[p.track].laps} laps</strong></label>`
@@ -179,6 +188,7 @@ export function garage(p, start, exercise, resume) {
    pick(p) +
      `<p class="e-accent">${assumptions}</p>` +
      race +
+     field +
      `<p id="e-rules">${v.f1 ? "" : "Series defaults are editable. Different durations are practice races."}</p>` +
      crew +
      fold("Fuel, tires & pit lane", fuel) +
@@ -195,6 +205,35 @@ export function garage(p, start, exercise, resume) {
  ${panel("Historical checks", checks(v) + fold("Data & assumptions", evidence(v)))}</div></form>`;
   const form = $("garage"),
     el = form.elements;
+  if (mixed) {
+    const total = () => {
+      const multi = $("e-mix").checked;
+      const n = classes.reduce((s, k) => s + Number(el["cars-" + k].value), 0);
+      $("e-grid").parentElement.hidden = multi;
+      $("e-grid").disabled = multi;
+      $("e-list").hidden = !multi;
+      for (const k of classes) el["cars-" + k].disabled = !multi;
+      el.position.parentElement.firstChild.textContent = multi
+        ? "Start in class"
+        : "Start position";
+      el.position.max = multi ? el["cars-" + p.category].value : el.grid.value;
+      el["cars-" + p.category].setCustomValidity(
+        !multi
+          ? ""
+          : n > 24
+            ? "Reduce the field to 24 cars or fewer."
+            : n === Number(el["cars-" + p.category].value)
+              ? "Add a rival class or turn off multiclass."
+              : "",
+      );
+      $("e-total").textContent =
+        n + " / 24 cars · Set a rival class to zero to remove it.";
+    };
+    $("e-mix").onchange = total;
+    for (const k of classes) el["cars-" + k].oninput = total;
+    el.grid.oninput = total;
+    total();
+  }
   $("e-road").onclick = () => exercise("road");
   $("e-damp").onclick = () => exercise("damp");
   if (resume) $("e-resume").onclick = resume;
@@ -227,6 +266,12 @@ export function garage(p, start, exercise, resume) {
       else if (Object.hasOwn(defaultTune, k)) cfg.tune[k] = +value;
       else if (typeof cfg[k] === "number") cfg[k] = +value;
       else if (k === "overlap") cfg.overlap = !!+value;
+    }
+    if ($("e-mix")?.checked) {
+      cfg.classes = Object.fromEntries(
+        classes.map((k) => [k, +el["cars-" + k].value]),
+      );
+      cfg.grid = Object.values(cfg.classes).reduce((a, b) => a + b, 0);
     }
     return cfg;
   }

@@ -1,5 +1,8 @@
+import { sameClass, crossing } from "./multiclass.js";
 import {
   advanceLap,
+  classRank,
+  classOrder,
   conditions,
   copySession,
   pitPlan,
@@ -8,7 +11,6 @@ import {
   remaining,
   service,
   you,
-  order,
 } from "./endurance.js";
 
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
@@ -93,6 +95,9 @@ function run(s, option, k) {
   const a = you(copy),
     first = a.lap;
   let stop = 0,
+    classExit = null,
+    encounters = 0,
+    passing = 0,
     traffic = 0,
     fuel = 0,
     tire = 0,
@@ -108,10 +113,13 @@ function run(s, option, k) {
       if (row.pit && firstStop === null) {
         firstStop = row.lap - 1;
         exit = rank(copy);
+        classExit = classRank(copy);
       }
       if (step === option.delay && !row.pit) return null;
       stop += row.loss;
       traffic += row.traffic;
+      encounters += row.hits.length;
+      passing += row.passing;
       fuel += row.massLoss;
       tire += row.wearLoss + row.warm;
       weather += row.weather;
@@ -120,12 +128,16 @@ function run(s, option, k) {
   } catch {
     return null;
   }
-  const field = order(copy);
+  const field = classOrder(copy);
   const leader = field[0];
   const score = a.time + (leader.lap - a.lap) * s.v.p.median;
   return {
     score,
     finish: rank(copy),
+    classFinish: classRank(copy),
+    classExit,
+    encounters,
+    passing,
     exit,
     firstStop,
     pits,
@@ -160,6 +172,12 @@ export function advice(s) {
       low: Math.min(...runs.map((x) => x.finish)),
       high: Math.max(...runs.map((x) => x.finish)),
       window: stops.length ? [Math.min(...stops), Math.max(...stops)] : null,
+      classFinish: median(runs.map((r) => r.classFinish)),
+      classExit: exits.length
+        ? median(runs.map((r) => r.classExit).filter((x) => x !== null))
+        : null,
+      encounters: avg("encounters"),
+      passing: avg("passing"),
       exit: exits.length ? median(exits) : null,
       stops: avg("pits"),
       loss: avg("stop"),
@@ -215,16 +233,27 @@ export function projection(s, plan) {
   const exit = a.time + pit.loss;
   let near = null,
     closest = Infinity,
-    pos = 1;
+    pos = 1,
+    classPos = 1;
   for (const b of s.cars)
     if (!b.me && !b.dnf) {
-      const arrival = b.time + (a.lap - b.lap) * b.v.p.median;
-      if (arrival < exit) pos++;
-      const diff = Math.abs(exit - arrival);
+      const progress = crossing(b, exit);
+      if (progress > a.lap) {
+        pos++;
+        if (sameClass(a, b)) classPos++;
+      }
+      if (b.pending?.pit && exit < b.time + b.pending.loss) continue;
+      const diff = Math.abs(progress - Math.round(progress)) * b.v.p.median;
       if (diff < closest) {
         near = b;
         closest = diff;
       }
     }
-  return { ...pit, pos, near: near?.v.p.model, closest };
+  return {
+    ...pit,
+    pos,
+    classPos,
+    near: near ? near.v.p.category + " · " + near.v.p.model : null,
+    closest,
+  };
 }

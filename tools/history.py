@@ -139,7 +139,7 @@ def endurance(series, year, track, venue, suffix):
     root = Path(f'imsarepo/data/{series}/{year}')
     file, = root.glob(f'*-{venue}/*-race{suffix}-laps.csv')
     result = file.with_name(file.name.replace('-laps', '-results'))
-    classes = ('HYPERCAR', 'LMGT3') if series == 'wec' else ('GTP', 'GTDPRO', 'GTD')
+    classes = ('HYPERCAR', 'LMGT3', 'LMP2') if series == 'wec' else ('GTP', 'GTDPRO', 'GTD', 'LMP2')
     models = {}
     for row in table(result):
         key = row['CLASS'], row['NUMBER']

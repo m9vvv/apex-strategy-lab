@@ -17,6 +17,8 @@ import {
   copySession,
   you,
   rank,
+  classRank,
+  classOrder,
   order,
   range,
   remaining,
@@ -25,6 +27,7 @@ import {
   conditions,
   duty,
 } from "../engine/endurance.js";
+import { category, trafficPreview } from "../engine/multiclass.js";
 import { targets, projection, callFor, advice } from "../engine/engineer.js";
 import { driverNames } from "../engine/vehicle.js";
 import { references } from "../engine/history.js";
@@ -72,32 +75,92 @@ function mapAt(s, t) {
       "transform",
       "translate(" + (inLane ? lane : point)(m.points, distance) + ")",
     );
-    marker.style.display = a.me || $("e-field").checked ? "" : "none";
+    marker.style.display =
+      a.me ||
+      ($("e-field").checked &&
+        (!$("e-filter")?.value || category(a) === $("e-filter").value))
+        ? ""
+        : "none";
   }
   $("e-clock").textContent = clock(t);
 }
-function timing(s) {
+const colors = {
+  HYPERCAR: "#ff837b",
+  GTP: "#ff837b",
+  LMP2: "#82b5ff",
+  LMGT3: "#76deb5",
+  GTDPRO: "#ffce70",
+  GTD: "#76deb5",
+};
+const badge = (k) =>
+  `<span class="e-badge" style="--class-color:${colors[k]}">${k}</span>`;
+function timing(s, filter) {
   const field = order(s),
-    lead = field[0];
+    mixed = !!s.c.classes;
+  const gap = (a, b) =>
+    a === b
+      ? "Leader"
+      : a.lap !== b.lap
+        ? b.lap - a.lap + "L"
+        : "+" + fmt(a.time - b.time, 2);
   return table(
-    ["Pos", "Car", "Lap", "Gap", "Tire", "Stint", "Stops", "Last lap"],
-    field.map((a, i) => {
-      const gap = lead.lap - a.lap;
-      return tr(
-        [
-          a.dnf ? "DNF" : i + 1,
-          (a.me ? "YOU · " : "") + a.v.p.model,
-          a.lap,
-          !i ? "Leader" : gap ? gap + "L" : "+" + fmt(a.time - lead.time, 2),
-          a.code,
-          a.age + " laps",
-          a.stops,
-          a.rows.length ? clock(a.rows.at(-1).lapTime) : "—",
-        ],
-        a.me,
-      );
-    }),
+    mixed
+      ? [
+          "Pos",
+          "Class",
+          "In class",
+          "Car",
+          "Lap",
+          "Class gap",
+          "Overall gap",
+          "Tire",
+          "Age",
+          "Stops",
+          "Last lap",
+        ]
+      : ["Pos", "Car", "Lap", "Gap", "Tire", "Age", "Stops", "Last lap"],
+    field
+      .filter((a) => !filter || category(a) === filter)
+      .map((a) => {
+        const group = classOrder(s, a);
+        return tr(
+          [
+            a.dnf ? "DNF" : field.indexOf(a) + 1,
+            ...(mixed
+              ? [badge(category(a)), a.dnf ? "—" : "P" + classRank(s, a)]
+              : []),
+            (a.me ? "YOU · " : "") +
+              (mixed ? "#" + (a.id + 1) + " " : "") +
+              a.v.p.model,
+            a.lap,
+            ...(mixed ? [gap(a, group[0])] : []),
+            gap(a, field[0]),
+            a.code,
+            a.age + " laps",
+            a.stops,
+            a.rows.length ? clock(a.rows.at(-1).lapTime) : "—",
+          ],
+          a.me,
+        );
+      }),
   );
+}
+function trafficCard(s, loss = 0) {
+  const a = you(s),
+    env = conditions(s);
+  const hits = trafficPreview(s, a, env, loss);
+  const last = a.rows.at(-1);
+  if (s.done)
+    return `<p>${a.rows.reduce((n, r) => n + r.hits.length, 0)} encounters · ${fmt(a.rows.reduce((n, r) => n + r.passing, 0))} s lost to other classes.</p>`;
+  const first = hits[0];
+  return `<div class="e-traffic"><span class="cap">Traffic · ${loss ? "Two laps after stop" : "Next two laps"}</span>
+ ${
+   first
+     ? `<strong>${first.yieldTo ? '<span class="e-blue">Blue flag advisory</span>' : "Catching"} ${badge(first.group)} #${first.id + 1} · ~${fmt(first.eta, 0)} s</strong>
+ <p>${s.cars[first.id].v.p.model} · S${first.sector} · ${fmt(first.closing, 0)} km/h closing${hits.length > 1 ? " · " + (hits.length - 1) + " more" : ""}</p>`
+     : `<strong>${env.caution ? "Passing paused under caution" : "No class traffic expected"}</strong>`
+ }
+ ${last ? `<p>Last lap · ${last.hits.length} encounters · ${fmt(last.passing, 2)} s lost</p>` : ""}</div>`;
 }
 function history(s) {
   const rows = you(s).rows;
@@ -115,7 +178,8 @@ function history(s) {
         "Life",
         "Tire °C",
         "Track °C",
-        "Traffic",
+        "Traffic s",
+        ...(s.c.classes ? ["Catches", "Yielded", "Class loss s"] : []),
         "Pit loss",
         "Driver",
       ],
@@ -134,6 +198,13 @@ function history(s) {
               fmt(x.temp),
               fmt(x.trackTemp),
               fmt(x.traffic, 2),
+              ...(s.c.classes
+                ? [
+                    x.hits.filter((h) => !h.yieldTo).length,
+                    x.hits.filter((h) => h.yieldTo).length,
+                    fmt(x.passing, 2),
+                  ]
+                : []),
               fmt(x.loss),
               driverNames[x.driver],
             ],
@@ -163,15 +234,23 @@ function forecastPanel(s, result) {
     : plan.save
       ? "Save fuel · " + plan.name
       : plan.name;
-  return `<div class="e-tip"><div><span class="cap">${confidence}</span><h2>${action}</h2><p>${when} · Finish P${best.finish} (P${best.low}–P${best.high})</p></div><button id="e-follow">Use plan</button></div>
+  return `<div class="e-tip"><div><span class="cap">${confidence}</span><h2>${action}</h2><p>${when} · ${s.c.classes ? "Class P" + best.classFinish + " · Overall " : "Finish "}P${best.finish} (P${best.low}–P${best.high})</p></div><button id="e-follow">Use plan</button></div>
  ${table(
-   ["Call", "Gap ± 95% CI", "After pit", "Finish", "Stops"],
+   [
+     "Call",
+     "Gap ± 95% CI",
+     s.c.classes ? "Class after pit" : "After pit",
+     ...(s.c.classes ? ["Class finish"] : []),
+     "Finish",
+     "Stops",
+   ],
    result.rows.map((x, i) =>
      tr(
        [
          x.option.name + (x.option.save ? " · save" : ""),
          i ? "+" + fmt(x.delta) + " ± " + fmt(x.ci) + " s" : "Best",
-         x.exit ? "P" + x.exit : "—",
+         x.exit ? "P" + (s.c.classes ? x.classExit : x.exit) : "—",
+         ...(s.c.classes ? ["P" + x.classFinish] : []),
          "P" + x.finish,
          fmt(x.stops),
        ],
@@ -179,7 +258,7 @@ function forecastPanel(s, result) {
      ),
    ),
  )}
- <p>${result.cut != null ? (Math.abs(result.cut) < 0.05 ? "Stopping now and extending four laps are tied." : (result.cut > 0 ? "Pit now" : "Extend four laps") + " gains " + fmt(Math.abs(result.cut)) + " s on average.") : "Only feasible calls shown."} ${best.traffic > 0 ? fmt(best.traffic) + " s predicted traffic loss." : ""}</p>
+ <p>${result.cut != null ? (Math.abs(result.cut) < 0.05 ? "Stopping now and extending four laps are tied." : (result.cut > 0 ? "Pit now" : "Extend four laps") + " gains " + fmt(Math.abs(result.cut)) + " s on average.") : "Only feasible calls shown."} ${best.traffic > 0 ? fmt(best.traffic) + " s predicted traffic loss." : ""} ${s.c.classes ? "Includes " + fmt(best.passing) + " s across ~" + fmt(best.encounters, 0) + " class encounters." : ""}</p>
  <details><summary>Undercut, overcut & model limits</summary>
  <p>${result.cut == null ? "A four-lap comparison needs enough fuel and race distance." : "Early stop vs four more laps · " + (result.cut > 0 ? "undercut" : "overcut") + " candidate. Passing depends on rival timing."} Adaptive reacts to range, weather, tire wear and driver limits. Extend keeps the current set until the planned stop.</p>
  ${table(
@@ -191,7 +270,7 @@ function forecastPanel(s, result) {
      ]),
    ),
  )}
- <p>12 matched simulated finishes. Mean gap adjusts for lap count. Approximate paired 95% intervals measure sampling variation, conditional on this model. Ranks show median and range. Fuel cost is relative to half a tank. After pit is the position at the end of the out-lap.</p></details>`;
+ <p>12 matched simulated finishes. Mean gap adjusts for laps behind the class leader. Approximate paired 95% intervals measure sampling variation, conditional on this model. Ranks show median and range. Fuel cost is relative to half a tank. After pit is the position at the end of the out-lap.</p></details>`;
 }
 function callControls(s) {
   const a = you(s),
@@ -232,6 +311,9 @@ export function initEngineer(active) {
     raf,
     timer,
     loaded = null,
+    filter = "",
+    turns = false,
+    showCars = true,
     tab = "field",
     view = null,
     partial = null;
@@ -265,6 +347,7 @@ export function initEngineer(active) {
       return;
     session = next;
     loaded = null;
+    filter = "";
     tab = "field";
     render();
     root.scrollIntoView({ block: "start" });
@@ -291,7 +374,7 @@ export function initEngineer(active) {
       btn.setAttribute("aria-pressed", btn.dataset.view === tab);
     $("e-data").innerHTML =
       tab === "field"
-        ? timing(s)
+        ? timing(s, filter)
         : tab === "laps"
           ? history(s)
           : tab === "checks"
@@ -332,7 +415,18 @@ export function initEngineer(active) {
         : clock(Math.max(0, s.limit - s.time)) + " left";
     const heading = `<div class="intro"><div><h1>${p.model}</h1><p>${p.year} · ${p.group} · ${circuits[p.track].name} · ${s.c.scenario ? "Practice scenario · " : ""}Seed ${s.seed}</p></div><div class="actions"><button id="e-config">Race setup</button><button id="e-restart">Restart</button></div></div>`;
     const metrics =
-      stat("Position", "P" + rank(s) + " / " + s.cars.length, "Lap " + a.lap) +
+      (s.c.classes
+        ? stat(
+            category(a),
+            "P" + classRank(s) + " / " + classOrder(s).length,
+            "Class position",
+          )
+        : "") +
+      stat(
+        s.c.classes ? "Overall" : "Position",
+        "P" + rank(s) + " / " + s.cars.length,
+        "Lap " + a.lap,
+      ) +
       stat(
         "Race clock",
         left,
@@ -370,21 +464,28 @@ export function initEngineer(active) {
     const target = `<p><b>${t.reason}</b> · ${t.delay ? "in " + t.delay + " laps" : "check now"} · Target ≤ ${fmt(t.target, 2)} kg/lap for ${t.n} laps. Current ${fmt(a.perf.burn, 2)} kg/lap.</p>
  <p>${fmt(env.hour, 1)} h local · Wetness S1–3 · ${env.sectors.map((x) => fmt(x * 100, 0) + "%").join(" / ")}</p>`;
     const finish = s.done
-      ? `<h2 class="e-good">Finished P${rank(s)}</h2><p>${a.lap} laps · ${a.stops} stops · ${clock(a.time)} elapsed · ${fmt(a.fuel, 2)} kg left.</p>`
+      ? `<h2 class="e-good">Finished P${rank(s)}${s.c.classes ? " overall · P" + classRank(s) + " in class" : ""}</h2><p>${a.lap} laps · ${a.stops} stops · ${clock(a.time)} elapsed · ${fmt(a.fuel, 2)} kg left.</p>`
       : "";
     root.innerHTML =
       heading +
       `<div class="card e-metrics e-dash">${metrics}</div><div class="e-layout e-running"><div>
- ${panel(s.done ? "Chequered flag" : "Next call", s.done ? finish : target + callControls(s))}
+ ${panel(s.done ? "Chequered flag" : "Next call", (s.done ? finish : target + callControls(s)) + (s.c.classes ? `<div id="e-traffic">${trafficCard(s)}</div>` : ""))}
  ${panel(
    "Track map",
-   `<div class="e-map"><svg viewBox="0 0 1000 540"><g>${route(curve(v)).replaceAll('id="', 'id="en-')}</g>${[
+   `${
+     s.c.classes
+       ? `<div class="e-legend">${Object.keys(s.c.classes)
+           .filter((k) => s.c.classes[k])
+           .map(badge)
+           .join("")} <span>You · cyan</span></div>`
+       : ""
+   }<div class="e-map"><svg viewBox="0 0 1000 540"><g>${route(curve(v)).replaceAll('id="', 'id="en-')}</g>${[
      ...s.cars,
    ]
      .sort((x, y) => Number(x.me) - Number(y.me))
      .map(
        (b) =>
-         `<circle id="ec${b.id}" r="${b.me ? 18 : 12}" stroke="#091420" stroke-width="4" fill="${b.me ? "#35dafa" : "#fff"}"><title>${name(b)}</title></circle>`,
+         `<circle id="ec${b.id}" r="${b.me ? 18 : 12}" stroke="#091420" stroke-width="4" fill="${b.me ? "#35dafa" : s.c.classes ? colors[category(b)] : "#fff"}"><title>#${b.id + 1} ${category(b)} · ${name(b)}</title></circle>`,
      )
      .join("")}</svg></div>
  <div class="e-short"><label><input type="checkbox" checked id="e-field"> Cars</label><label><input type="checkbox" id="e-turns"> Turns</label><b id="e-clock"></b></div>
@@ -399,7 +500,19 @@ export function initEngineer(active) {
    ["checks", "Checks"],
  ]
    .map(([id, text]) => `<button data-view="${id}">${text}</button>`)
-   .join("")}</div><div id="e-data"></div></section></div></div>`;
+   .join("")}</div>${
+   s.c.classes
+     ? select(
+         "filter",
+         "Timing & map · Your marker stays visible",
+         opt("", "All classes") +
+           Object.keys(s.c.classes)
+             .filter((k) => s.c.classes[k])
+             .map((k) => opt(k, k, filter === k))
+             .join(""),
+       )
+     : ""
+ }<div id="e-data"></div></section></div></div>`;
     $("e-config").onclick = () => configure(p);
     $("e-restart").onclick = () => start(s.c);
     root.querySelectorAll("[data-view]").forEach(
@@ -410,11 +523,24 @@ export function initEngineer(active) {
         }),
     );
     updateTable();
+    if ($("e-filter"))
+      $("e-filter").onchange = () => {
+        filter = $("e-filter").value;
+        tab = "field";
+        updateTable();
+        mapAt(partial?.next ?? s, partial?.time ?? s.time);
+      };
+    $("e-turns").checked = turns;
+    $("e-field").checked = showCars;
     $("e-turns").onchange = () =>
-      ($("en-turnLabels").style.display = $("e-turns").checked ? "" : "none");
+      ($("en-turnLabels").style.display = (turns = $("e-turns").checked)
+        ? ""
+        : "none");
     $("e-turns").onchange();
-    $("e-field").onchange = () =>
+    $("e-field").onchange = () => {
+      showCars = $("e-field").checked;
       mapAt(partial?.next ?? s, partial?.time ?? s.time);
+    };
     mapAt(s, s.time);
     if (s.done) return;
     function show(result) {
@@ -486,10 +612,11 @@ export function initEngineer(active) {
       $("e-error").textContent = "";
       try {
         const x = projection(s, choice() ?? pitPlan(s));
+        if (s.c.classes) $("e-traffic").innerHTML = trafficCard(s, x.loss);
         $("e-est").textContent =
           (loaded ? "Plan active · " + loaded.option.name + " · " : "") +
           (x.pit
-            ? `~P${x.pos} rejoin · ${fmt(x.loss)} s loss (${fmt(x.transit)} lane + ${fmt(x.stationary)} stopped). ${fmt(x.fill, 2)} s fueling. ${x.near ? "Nearest " + x.near + " ~" + fmt(x.closest) + " s." : ""}`
+            ? `~P${x.pos}${s.c.classes ? " overall · P" + x.classPos + " in class" : ""} rejoin · ${fmt(x.loss)} s loss (${fmt(x.transit)} lane + ${fmt(x.stationary)} stopped). ${fmt(x.fill, 2)} s fueling. ${x.near ? "Nearest " + x.near + " ~" + fmt(x.closest) + " s." : ""}`
             : "Stay out this lap.");
       } catch (e) {
         $("e-est").textContent = e.message;
@@ -504,7 +631,7 @@ export function initEngineer(active) {
     }
     root
       .querySelectorAll(
-        ".e-running input[type=number],.e-running select:not(#e-speed)",
+        ".e-running input[type=number],.e-running select:not(#e-speed):not(#e-filter)",
       )
       .forEach(
         (el) =>

@@ -1,10 +1,12 @@
 # Race timing and circuit sources
 
-The December 2026 snapshot contains 125,110 retained laps from 36 races. Each of the 475 choices represents one car model in one class at one event. Multiple entries of the same model can contribute. The app shows their race numbers, the session date, the median, the 10th and 90th percentiles, the representative lap and a link to its timing source. Use [sessions.js](js/data/sessions.js) for the event file paths and [profiles.js](js/data/profiles.js) for the derived samples. Both are bundled for offline calculation.
+The December 2026 snapshot contains 151,289 retained laps from 36 races. Each of the 487 choices represents one car model in one class at one event. Multiple entries of the same model can contribute. The app shows their race numbers, the session date, the median, the 10th and 90th percentiles, the representative lap and a link to its timing source. Use [sessions.js](js/data/sessions.js) for the event file paths and [profiles.js](js/data/profiles.js) for the derived samples. Both are bundled for offline calculation.
 
 | Series | Circuits | Seasons | Profiles | Retained laps |
 | --- | --- | --- | ---: | ---: |
 | Formula 1 | Barcelona, Spa, Monza, Silverstone, Suzuka | 2022–26 | 234 | 17,638 |
+| WEC LMP2 | Spa, Monza | 2023 | 2 | 2,435 |
+| IMSA LMP2 | Daytona, Road America | 2023–26 | 10 | 23,744 |
 | WEC Hypercar | Spa, Monza | 2023–26 | 39 | 8,459 |
 | WEC LMGT3 | Spa | 2024–26 | 27 | 4,647 |
 | IMSA GTP | Daytona, Road America | 2023–26 | 36 | 24,741 |
@@ -20,11 +22,12 @@ The December 2026 snapshot contains 125,110 retained laps from 36 races. Each of
 
 ## How stable was pace within a race?
 
-For 472 profiles, fit a second median on the first 75% of eligible laps ordered by session time, rounding the training count down. Apply the 5% filter to that training subset only and require eight remaining laps. Compare the resulting constant with every eligible lap in the last quarter, including slow outliers. Three profiles lacked enough training laps. The 32,295 comparison laps overlap the source races used by the app. Profile eligibility uses the full event. These are descriptive within-race checks, with each comparison lap weighted equally.
+For 484 profiles, fit a second median on the first 75% of eligible laps ordered by session time, rounding the training count down. Apply the 5% filter to that training subset only and require eight remaining laps. Compare the resulting constant with every eligible lap in the last quarter, including slow outliers. Three profiles lacked enough training laps. The 39,097 comparison laps overlap the source races used by the app. Profile eligibility uses the full event. These are descriptive within-race checks, with each comparison lap weighted equally.
 
 | Class | Later laps | Mean absolute error (s) | Median absolute error (s) |
 | --- | ---: | ---: | ---: |
 | Formula 1 | 4,502 | 1.303 | 1.288 |
+| LMP2 | 6,802 | 2.960 | 1.067 |
 | Hypercar | 2,233 | 3.105 | 0.780 |
 | LMGT3 | 1,240 | 4.432 | 1.650 |
 | GTP | 6,370 | 4.004 | 0.812 |

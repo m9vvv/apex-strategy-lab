@@ -28,10 +28,10 @@ const find = (track, year, category, model) =>
   );
 test("one identity per event, class and model, with distinct season and series data", () => {
   assert.equal(sessions.length, 36);
-  assert.equal(new Set(references.map((p) => p.id)).size, 475);
+  assert.equal(new Set(references.map((p) => p.id)).size, 487);
   assert.equal(
     references.reduce((sum, p) => sum + p.count, 0),
-    125110,
+    151289,
   );
   assert.equal(references.filter((p) => p.timeline).length, 234);
   assert.ok(
@@ -58,8 +58,8 @@ test("one identity per event, class and model, with distinct season and series d
       );
       assert.ok(
         (p.series === "WEC"
-          ? ["HYPERCAR", "LMGT3"]
-          : ["GTP", "GTD", "GTDPRO"]
+          ? ["HYPERCAR", "LMGT3", "LMP2"]
+          : ["GTP", "GTD", "GTDPRO", "LMP2"]
         ).includes(p.category),
       );
     }
