@@ -1,3 +1,4 @@
+import { guide } from "./ui/guide.js";
 import { initEngineer } from "./ui/engineer.js";
 import { reference } from "./engine/history.js";
 import { describe, chooseCar } from "./ui/history.js";
@@ -472,20 +473,9 @@ $("scenarios").onclick = () => {
     modal.close();
   };
 };
-$("guide").onclick = () =>
-  show(
-    "Model guide",
-    `
-<p>Use Choose car &amp; season to load pace from a specific event. Defaults are illustrative. Track map follows the simulation. Tap a driver or filter the field. Play pauses at decision points. Other tabs show completed laps. The lab compares clean-air time. Live Race adds simulated drivers and traffic.</p>
-<h3>Race engineer</h3><p>Open Engineer for car setup, timed endurance races or Formula 1. The lab and Live Race keep the earlier simplified comparison model. The Engineer uses separate settings and race progress.</p>
-<h3>Set up a race</h3><p>Selecting a circuit resets settings and manual plans. Base time is an empty-fuel reference. Each lap adds a penalty for average fuel mass, plus tire pace, wear and warm-up. Fuel must cover the whole distance. Pit loss is lane transit relative to the track plus stationary service. Under Advanced settings, name a custom profile and set its length and sector gains. Save setup keeps the profile. Sector gains increase linearly from zero on lap one.</p>
-<h3>Read the results</h3><p>The optimizer checks all legal one- and two-stop sequences and splits. Equal-cost orders may tie. Fastest compares displayed plans. Pit after the marked lap. The next lap includes the change and warm-up. Tap a plan’s pencil to edit it.</p>
-<h3>Manage tires</h3><p>Degradation scales effective tire age. A steep penalty starts at 75% wear. Plans must finish every stint above zero condition. Use Advanced settings to limit sets or allow a single compound.</p>
-<h3>Inspect telemetry</h3><p>Tap or drag across the graph for values. Select a legend item to hide or restore its line. Identical data overlap. Toggle pit loss to see the full lap time.</p>
-<p>Stats lets you inspect lap timing, tire wear and fuel. Use the slider or step through laps.</p>
-<h3>Run a live race</h3><p>Choose a lab strategy and a seed. Advance keeps your current tires. Longer runs pause at a planned stop or when wear reaches 75%. Next event also stops for position changes, rival stops and fuel warnings. Pit now changes tires and advances one lap. Only you can pit your car.</p>
-<p>Compare stopping now with staying out for several laps. Match the delay to a rival’s planned stop to test an undercut, or stay out beyond their stop to test an overcut. Both branches replay the same field through the same lap. Monitor the finish fuel projection. If you run out of fuel or usable tires, restart.</p>
-<p>Switching tabs preserves your race. Reloading clears it. Enable dynamic conditions at race start to see the rain radar, wet compounds and caution effects. Weather is a lap-based forecast. Select Compounds to compare fresh pace at different wetness. The dry Strategy Lab retains the original reference model. Refueling is planned for Phase 4.</p>`,
-  );
+$("guide").onclick = () => guide(show);
+$("engineer").addEventListener("click", (e) => {
+  if (e.target.id === "a-help") guide(show, 6);
+});
 initEngineer(() => reference(read()));
 load(setup());

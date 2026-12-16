@@ -387,3 +387,177 @@
 #e-filter {
   margin-top: 6px;
 }
+
+/* Strategy analysis and the guided tour */
+.a-tabs {
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+#engineer .a-tabs button {
+  font-size: 15px;
+}
+#a-analysis {
+  padding-bottom: 42px;
+}
+#a-analysis progress,
+#e-forecast progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--cyan);
+}
+#a-analysis progress {
+  margin-top: 10px;
+}
+#a-result:not(:empty),
+#a-plots > .e-panel {
+  margin-top: 18px;
+}
+#a-analysis .scroll {
+  max-height: 366px;
+}
+#a-analysis table :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: #151e29;
+  text-align: left;
+}
+#a-analysis th:first-child {
+  z-index: 2;
+}
+#a-analysis .e-tip h2 {
+  flex-wrap: wrap;
+}
+#a-analysis .e-grid,
+#a-analysis label {
+  min-width: 0;
+}
+#a-analysis :is(input, select) {
+  margin-top: 5px;
+  width: 100%;
+}
+#a-analysis .a-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.8fr auto auto;
+  gap: 12px;
+  align-items: end;
+}
+#a-analysis .a-controls button {
+  height: 42px;
+}
+#a-analysis .a-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+#a-analysis .a-pair .e-panel {
+  margin: 0;
+  min-width: 0;
+  align-content: start;
+}
+.a-pair svg {
+  width: 100%;
+  font-size: 12px;
+  fill: var(--sub);
+}
+.a-bars {
+  display: grid;
+  gap: 10px;
+}
+.a-bars > div {
+  display: grid;
+  grid-template-columns: minmax(74px, 1fr) 2fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.a-bars b {
+  text-align: right;
+  color: var(--text);
+}
+.a-bars > div > div {
+  background: #243344;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.a-bars i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.a-heat {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 6px;
+}
+.a-heat > div {
+  border-radius: 7px;
+  padding: 11px;
+  text-align: center;
+  font-size: 12px;
+}
+.a-heat b {
+  display: block;
+  font-size: 14px;
+  margin: 5px auto;
+}
+#e-forecast {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#lesson h3 {
+  margin: 20px 0 10px;
+  font-size: 18px;
+}
+#lesson .e-accent {
+  background: #102b37;
+  border-radius: 9px;
+  line-height: 1.6;
+  padding: 14px;
+  margin: 10px 0 16px;
+  color: #bcebf4;
+}
+#lesson ol {
+  padding-left: 17px;
+  margin-bottom: 0;
+}
+#lesson li + li {
+  margin-top: 8px;
+}
+#lesson .actions {
+  justify-content: space-between;
+}
+#chapter {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  #a-analysis .a-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  #a-analysis .a-controls label:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  #a-analysis .a-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  #a-analysis .a-controls label {
+    grid-column: 1/-1;
+  }
+  #a-analysis .e-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #a-analysis .a-controls button {
+    padding-inline: 4px;
+  }
+  #a-analysis table :is(td, th):first-child {
+    max-width: 110px;
+    white-space: normal;
+  }
+  #engineer .a-tabs button {
+    font-size: 13px;
+  }
+}

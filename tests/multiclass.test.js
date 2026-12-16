@@ -115,14 +115,17 @@ test("forecasts and rejoin projections retain overall and class position", () =>
   const x = projection(s, { add: 5 });
   assert.ok(x.classPos <= 4 && x.pos > x.classPos);
   const { rows } = advice(s);
-  assert.ok(rows.length);
+  assert.ok(rows.some((r) => !r.failed));
+  assert.ok(rows.some((r) => r.failed === r.runs.length));
   assert.ok(
-    rows.every(
-      (x) =>
-        x.classFinish <= 4 &&
-        x.classFinish <= x.finish &&
-        x.passing <= x.traffic,
-    ),
+    rows
+      .filter((r) => r.failed < r.runs.length)
+      .every(
+        (x) =>
+          x.classFinish <= 4 &&
+          x.classFinish <= x.finish &&
+          x.passing <= x.traffic,
+      ),
   );
   assert.equal(you(s).lap, 85);
 });
