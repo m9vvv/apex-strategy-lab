@@ -1,3 +1,4 @@
+import { jitter } from "./uncertainty.js";
 import { gridEntries, sameClass, encounters } from "./multiclass.js";
 import { references } from "./history.js";
 import {
@@ -28,15 +29,23 @@ export function conditions(s, time = s.time) {
   const sun = Math.cos(((hour - 14) * Math.PI) / 12);
   const slot = Math.floor(time / 120);
   const caution = [slot, slot - 1].some(
-    (i) => i >= 0 && draw(s.seed, i, 0, 72) < c.hazard / 100,
+    (i) =>
+      i >= 0 &&
+      (i === s.knownSlot
+        ? s.carryCaution
+        : draw(s.seed, i, 0, 72) < c.hazard / 100),
   );
   const block = Math.floor(time / 3600);
-  const onset = block * 3600 + draw(s.seed, block, 0, 73) * 2200 + 200;
+  const rain = block === s.currentRain?.block ? s.currentRain : null;
+  const onset =
+    rain?.onset ?? block * 3600 + draw(s.seed, block, 0, 73) * 2200 + 200;
   const dt = time - onset;
-  const shower = draw(s.seed, block, 0, 74) < c.rain / 100;
+  const shower = rain
+    ? Number.isFinite(onset)
+    : draw(s.seed, block, 0, 74) < c.rain / 100;
+  const peak = rain?.peak ?? 0.48 + draw(s.seed, block, 0, 75) * 0.52;
   const water = shower
-    ? clamp(Math.min(dt / 440, (1450 - dt) / 650), 0, 1) *
-      (0.48 + draw(s.seed, block, 0, 75) * 0.52)
+    ? clamp(Math.min(dt / 440, (1450 - dt) / 650), 0, 1) * peak
     : 0;
   const damp =
     c.scenario === "damp" ? clamp(1 - (time - s.startTime) / 1050, 0, 1) : 0;
@@ -48,6 +57,8 @@ export function conditions(s, time = s.time) {
     temp: clamp(c.temp - 7 * (1 - sun) - 8 * moisture, 4, 65),
     sectors,
     moisture,
+    rainAge: water > 0 ? dt : null,
+    water,
     caution,
     flag: caution ? (s.v.f1 ? "VSC" : s.v.wec ? "FCY" : "SC") : "Green",
   };
@@ -234,9 +245,12 @@ export function pitPlan(s, a = you(s), force = false) {
     !v.f1 &&
     (a.drive >= cfg.rotation * 60 ||
       duty(a, a.driver) + v.p.median * 1.9 >= cfg.limit * 60);
-  const rule = v.f1 && !legalDry(a) && left <= Math.ceil(0.47 * s.laps);
+  const rule =
+    v.f1 &&
+    !legalDry(a) &&
+    left <= Math.ceil((a.stopFraction ?? 0.47) * s.laps);
   const wear = a.life < perf.wear * 2.8 || (a.life < 18 && left > 7);
-  const refuel = !v.f1 && n < 1;
+  const refuel = !v.f1 && n < 1 + (a.margin ?? 0) && n < left;
   if (!force && !rule && !changeDriver && !wear && !refuel && !weather)
     return {};
   const plan = {};
@@ -390,6 +404,7 @@ function schedule(s, a, action) {
   const env = conditions(s, a.time),
     plan = action ?? pitPlan(s, a),
     pit = service(a, plan, env);
+  if (pit.pit && a.noise) jitter(s, a, pit);
   let mode = plan.mode ?? "normal";
   if (!Object.hasOwn(modes4, mode)) throw Error("Unknown pace mode.");
   if (!plan.mode && v.f1 && a.fuel < cfg.reserve + perf.burn * remaining(s, a))
@@ -419,7 +434,10 @@ function schedule(s, a, action) {
   let traffic =
     gap < 2 && !pit.pit && !env.caution ? (1 - gap / 2) * perf.dirty : 0;
   const massLoss = (mass - v.fuel / 2) * v.weight;
-  const noise = (draw(s.seed, lap, a.id, 16) - 0.5) * 0.58;
+  const noise = (draw(s.seed, lap, a.id, 16) - 0.5) * 0.58 * (a.noise ?? 1);
+  const evolution =
+    (s.evolution ?? 0) * Math.min(1, s.laps ? lap / s.laps : a.time / s.limit);
+  traffic *= a.trafficScale ?? 1;
   let pace =
     (v.p.median +
       perf.delta +
@@ -430,12 +448,14 @@ function schedule(s, a, action) {
       a.bias +
       driver * 0.085 +
       noise +
+      evolution +
       modes4[mode][2] +
       (env.night ? 0.28 : 0)) *
     (env.caution ? 1.48 : 1);
   const hits =
     env.caution || !s.c.classes ? [] : encounters(s, a, pace, pit.loss);
-  const passing = hits.reduce((cost, x) => cost + x.cost, 0);
+  const passing =
+    hits.reduce((cost, x) => cost + x.cost, 0) * (a.trafficScale ?? 1);
   pace += passing;
   traffic += passing;
   const end = a.time + pace + pit.loss;

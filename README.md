@@ -1,5 +1,13 @@
 # Apex Strategy Lab
 
+## Model 5
+
+Start with **Tutorial** in the header. It covers the simulation modes, tips for your first race and an explanation of the numbers.
+
+Open **Engineer → GTD Pro rain → Strategy Analysis** for a worked decision. Compare 100–5,000 matched futures per strategy, inspect failures and time distributions, switch priorities and load a call. Download CSV or JSON to inspect individual runs.
+
+[Methods and Phase 4 comparison](MODEL5.md) · [Historical data and limitations](SOURCES.md)
+
 ## Model 4
 
 Open **Engineer** for vehicle setup, timed endurance racing, strategy forecasts and historical checks. [Read the guide and limits](MODEL4.md). The earlier lab and Live Race remain available for comparison.

@@ -32,9 +32,11 @@ See [implementation and limits](MODEL4.md). 4.2 adds event-matched classes, inde
 - IMSA mixed-class wet crossover at lap 85 of about 110. Compare slicks, legal intermediates and a combined fuel/tire stop. Refine sector effects in Phase 6.
 - Test refueling, race-clock completion, regulations and capacity constraints.
 
-## Phase 5 • Advanced probabilistic analysis — planned
+## Phase 5 • Advanced probabilistic analysis — implemented
 
-Seeded worker-based Monte Carlo with matched exogenous events and 100–5,000 runs. Vary weather, race control, traffic, degradation, pace, pit times and opponents. Report distributions, means, medians, standard deviations, ranges, percentiles, confidence intervals, position changes, podiums and wins. Compare expected performance, points and downside risk. Add reproducibility and probability tests. Extend search to three stops and adaptive decisions as constraints evolve.
+See [Strategy Analysis and the validation report](MODEL5.md). The in-app tutorial covers every mode and how to read results.
+
+Seeded worker-based Monte Carlo with matched exogenous events and 100–5,000 runs. Vary weather, race control, traffic, degradation, pace, pit times and opponents. Report distributions, means, medians, standard deviations, ranges, percentiles, confidence intervals, position changes, podiums and wins. Compare expected performance, points and downside risk. Add reproducibility and probability tests. Search target stop counts through six and beyond for endurance races, with adaptive decisions as constraints evolve.
 
 ## Phase 6 • Advanced tools — planned
 

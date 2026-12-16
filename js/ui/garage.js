@@ -1,3 +1,4 @@
+import { evidenceFor } from "../engine/uncertainty.js";
 import { eventClasses } from "../engine/multiclass.js";
 import { references } from "../engine/history.js";
 import { vehicle, tune, settings, defaultTune } from "../engine/vehicle.js";
@@ -166,6 +167,7 @@ export function garage(p, start, exercise, resume) {
         ) +
           "<p>Automatic calls change drivers early if required. Tire wear can shorten a run.</p>",
       );
+  const past = evidenceFor(p);
   const weather = fold(
     "Track & weather",
     grid(
@@ -174,7 +176,10 @@ export function garage(p, start, exercise, resume) {
         num("rain", "Rain chance · %/hr", 0, 100) +
         num("hazard", "Caution · %/2 min", 0, 25) +
         num("seed", "Seed", 0, 999999, 1),
-    ),
+    ) +
+      (past.events
+        ? `<p>${past.episodes} estimated caution periods across ${past.events} earlier races here in ${p.series}. <button type="button" id="e-prior">Use ${fmt(past.hazard, 2)}% per 2 min</button></p>`
+        : "<p>No earlier same-series race here in this archive.</p>"),
   );
   const assumptions = v.f1
     ? "Fixed laps · No refueling · Two different dry compounds unless rain tires are used."
@@ -205,6 +210,10 @@ export function garage(p, start, exercise, resume) {
  ${panel("Historical checks", checks(v) + fold("Data & assumptions", evidence(v)))}</div></form>`;
   const form = $("garage"),
     el = form.elements;
+  if ($("e-prior"))
+    $("e-prior").onclick = () => {
+      el.hazard.value = fmt(past.hazard, 2);
+    };
   if (mixed) {
     const total = () => {
       const multi = $("e-mix").checked;

@@ -39,7 +39,7 @@ def check(samples):
     errors=[abs(v-estimate) for v in ordered[split:]]
     return [len(errors),round(sum(errors)/len(errors),3)]
 
-def measure(p,e,cars):
+def measure(p,e,cars,raw=False):
     pits,stints,traps,slopes=[],[],[],[]
     formula=p['category']=='F1'
     for num in p['numbers']:
@@ -75,6 +75,8 @@ def measure(p,e,cars):
                 loss=t+after[0]-2*median(nearby)
                 if (10<loss<42 if formula else 20<loss<140):
                     pits.append((clock,loss))
+    if raw:
+        return sorted(pits), slopes
     def quant(x):
         return round(float(np.percentile(x,75)),2) if x else None
     data=dict(span=quant([v for t,v in stints]),runs=len(stints),

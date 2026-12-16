@@ -1,3 +1,4 @@
+import { mountAnalysis } from "./analysis.js";
 import {
   $,
   garage,
@@ -28,7 +29,7 @@ import {
   duty,
 } from "../engine/endurance.js";
 import { category, trafficPreview } from "../engine/multiclass.js";
-import { targets, projection, callFor, advice } from "../engine/engineer.js";
+import { targets, projection, callFor } from "../engine/engineer.js";
 import { driverNames } from "../engine/vehicle.js";
 import { references } from "../engine/history.js";
 import { motion, point, lane, pitEnd } from "../engine/tracking.js";
@@ -214,64 +215,6 @@ function history(s) {
     )
   );
 }
-function forecastPanel(s, result) {
-  const best = result.rows[0];
-  if (!best)
-    return "<p>No tested plan finished every run. Check fuel, driver time and tire stock before advancing.</p>";
-  const win = best.window,
-    plan = best.option;
-  const when = win
-    ? "Pit after L" + win[0] + (win[1] !== win[0] ? "–" + win[1] : "")
-    : "No stop expected";
-  const gap = result.rows[1];
-  const confidence = gap
-    ? gap.delta <= gap.ci + 0.05
-      ? "Close call"
-      : fmt(gap.delta, 1) + " s advantage"
-    : "Only feasible call";
-  const action = plan.auto
-    ? "Follow adaptive plan"
-    : plan.save
-      ? "Save fuel · " + plan.name
-      : plan.name;
-  return `<div class="e-tip"><div><span class="cap">${confidence}</span><h2>${action}</h2><p>${when} · ${s.c.classes ? "Class P" + best.classFinish + " · Overall " : "Finish "}P${best.finish} (P${best.low}–P${best.high})</p></div><button id="e-follow">Use plan</button></div>
- ${table(
-   [
-     "Call",
-     "Gap ± 95% CI",
-     s.c.classes ? "Class after pit" : "After pit",
-     ...(s.c.classes ? ["Class finish"] : []),
-     "Finish",
-     "Stops",
-   ],
-   result.rows.map((x, i) =>
-     tr(
-       [
-         x.option.name + (x.option.save ? " · save" : ""),
-         i ? "+" + fmt(x.delta) + " ± " + fmt(x.ci) + " s" : "Best",
-         x.exit ? "P" + (s.c.classes ? x.classExit : x.exit) : "—",
-         ...(s.c.classes ? ["P" + x.classFinish] : []),
-         "P" + x.finish,
-         fmt(x.stops),
-       ],
-       !i,
-     ),
-   ),
- )}
- <p>${result.cut != null ? (Math.abs(result.cut) < 0.05 ? "Stopping now and extending four laps are tied." : (result.cut > 0 ? "Pit now" : "Extend four laps") + " gains " + fmt(Math.abs(result.cut)) + " s on average.") : "Only feasible calls shown."} ${best.traffic > 0 ? fmt(best.traffic) + " s predicted traffic loss." : ""} ${s.c.classes ? "Includes " + fmt(best.passing) + " s across ~" + fmt(best.encounters, 0) + " class encounters." : ""}</p>
- <details><summary>Undercut, overcut & model limits</summary>
- <p>${result.cut == null ? "A four-lap comparison needs enough fuel and race distance." : "Early stop vs four more laps · " + (result.cut > 0 ? "undercut" : "overcut") + " candidate. Passing depends on rival timing."} Adaptive reacts to range, weather, tire wear and driver limits. Extend keeps the current set until the planned stop.</p>
- ${table(
-   ["Call", "Pit s", "Fuel s", "Wear + warm s", "Weather s", "Traffic s"],
-   result.rows.map((x) =>
-     tr([
-       x.option.name,
-       ...["loss", "mass", "tire", "weather", "traffic"].map((k) => fmt(x[k])),
-     ]),
-   ),
- )}
- <p>12 matched simulated finishes. Mean gap adjusts for laps behind the class leader. Approximate paired 95% intervals measure sampling variation, conditional on this model. Ranks show median and range. Fuel cost is relative to half a tank. After pit is the position at the end of the out-lap.</p></details>`;
-}
 function callControls(s) {
   const a = you(s),
     cfg = s.c;
@@ -307,9 +250,9 @@ function callControls(s) {
 }
 export function initEngineer(active) {
   let session,
-    worker,
+    cancelAnalysis,
+    preferences,
     raf,
-    timer,
     loaded = null,
     filter = "",
     turns = false,
@@ -327,9 +270,8 @@ export function initEngineer(active) {
     cancelAnimationFrame(raf);
     raf = null;
     partial = null;
-    clearTimeout(timer);
-    worker?.terminate();
-    worker = null;
+    cancelAnalysis?.();
+    cancelAnalysis = null;
   }
   function configure(p) {
     halt();
@@ -346,6 +288,7 @@ export function initEngineer(active) {
     )
       return;
     session = next;
+    preferences = { seed: c.seed, objective: "score" };
     loaded = null;
     filter = "";
     tab = "field";
@@ -468,7 +411,7 @@ export function initEngineer(active) {
       : "";
     root.innerHTML =
       heading +
-      `<div class="card e-metrics e-dash">${metrics}</div><div class="e-layout e-running"><div>
+      `${s.done ? "" : '<div class="views a-tabs"><button id="a-back" aria-pressed="true">Pit wall</button><button id="a-tab" aria-pressed="false">Strategy Analysis</button></div><div id="a-analysis" hidden></div>'}<div id="a-wall"><div class="card e-metrics e-dash">${metrics}</div><div class="e-layout e-running"><div>
  ${panel(s.done ? "Chequered flag" : "Next call", (s.done ? finish : target + callControls(s)) + (s.c.classes ? `<div id="e-traffic">${trafficCard(s)}</div>` : ""))}
  ${panel(
    "Track map",
@@ -512,7 +455,7 @@ export function initEngineer(active) {
              .join(""),
        )
      : ""
- }<div id="e-data"></div></section></div></div>`;
+ }<div id="e-data"></div></section></div></div></div>`;
     $("e-config").onclick = () => configure(p);
     $("e-restart").onclick = () => start(s.c);
     root.querySelectorAll("[data-view]").forEach(
@@ -543,34 +486,18 @@ export function initEngineer(active) {
     };
     mapAt(s, s.time);
     if (s.done) return;
-    function show(result) {
-      if (s !== session || view !== "race" || root.hidden) return;
-      $("e-forecast").innerHTML = forecastPanel(s, result);
-      if ($("e-follow"))
-        $("e-follow").onclick = () => {
-          cancelPlayback();
-          loaded = { option: result.rows[0].option, from: a.lap };
-          $("e-call").value = "auto";
-          $("e-mode").value = "auto";
-          estimate();
-        };
-    }
-    const snapshot = copySession(s, true);
-    try {
-      worker = new Worker(
-        new URL("../engine/forecast-worker.js", import.meta.url),
-        { type: "module" },
-      );
-      worker.onmessage = (e) => show(e.data);
-      worker.onerror = () => {
-        if ($("e-forecast"))
-          $("e-forecast").textContent =
-            "Forecast unavailable. Manual and adaptive calls are available.";
-      };
-      worker.postMessage(snapshot);
-    } catch {
-      timer = setTimeout(() => show(advice(snapshot)), 0);
-    }
+    cancelAnalysis = mountAnalysis(
+      s,
+      (option) => {
+        cancelPlayback();
+        loaded = { option, from: a.lap };
+        $("e-call").value = "auto";
+        $("e-mode").value = "auto";
+        estimate();
+      },
+      cancelPlayback,
+      preferences,
+    );
     function fill(how) {
       const factor =
         how === "none" ? 0 : how === "full" ? Infinity : t.left * 1.025;

@@ -46,3 +46,13 @@ For example, half the GTP errors were at most 0.812 s, while a tail of large err
 ## Rebuild the snapshot
 
 The app requires no Python or network services. For a maintainer refresh, use a clean working directory outside the app with local checkouts of F1DB, MotorsportDB and the circuit data named `f1db`, `imsarepo` and `maps` at the commits linked above. Run `python /path/to/apex-strategy-lab/tools/history.py` there with Python 3.12 and NumPy 2.3.5. The script fetches missing F1 timing, corner and trace files at pinned revisions, caches them in that directory, prints the comparison metrics and writes the three derived modules in the app. Start with an empty cache after changing revisions. Review source coverage and update snapshot checks before publishing. Run `npm test` in the app to check identities, timing and circuit continuity.
+
+## Phase 5 calibration and holdouts
+
+Run `python /path/to/apex-strategy-lab/tools/calibrate.py` in the same cached directory after building the profiles and stints. This produces `js/data/calibration.js` and prints the historical checks reported in [Model 5](MODEL5.md). The car key contains circuit, date, series, category and model. The sample arrays hold 4,953 green-stop losses in seconds and 5,362 within-stint lap-time slopes in seconds per lap, derived with the same screens as `tools/stints.py`.
+
+To estimate close traffic, the script finds a different class crossing less than or equal to 1.5 seconds ahead at the previous line crossing. It compares the following lap with the average of the same car's adjacent laps, requiring three green, non-pit laps within 5% of its event median. The table stores the count and median difference across 43,285 such observations. Proximity is a weak proxy for passing. An encounter anywhere else on the circuit can be missed.
+
+For circuit caution rates only, six earlier races add 85,271 timing records from the pinned MotorsportDB checkout. They cover IMSA Daytona and Road America in 2021 and 2022, plus WEC Spa and Monza in 2022. The 2021 WEC files lack the required flag readings. Earlier seasons supply no car performance samples to a later car.
+
+The circuit table stores the number of earlier same-series events, approximate caution episodes and two-minute exposure slots per session index. F1 uses status codes containing 4, 6 or 7. Endurance uses FCY, SF and SC line flags. Gaps over 180 seconds between affected observations start a new episode. This can merge nearby interventions, split long ones and miss short local events. The approximate starting probability is episodes divided by observed two-minute slots across earlier events. The setup offers this rate explicitly and leaves the user's selected rate in control.
