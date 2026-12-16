@@ -60,6 +60,8 @@ export function initRace({ show, getSetup, escape }) {
     wall: () => liveView("wall"),
   });
   function navigate(live) {
+    $("engineer").hidden = true;
+    $("engineerNav").classList.remove("active");
     tracking.leave();
     $("live").hidden = !live;
     $("lab").hidden = live;
@@ -67,6 +69,7 @@ export function initRace({ show, getSetup, escape }) {
     $("liveNav").classList.toggle("active", live);
     window.scrollTo(0, 0);
   }
+  $("engineerNav").addEventListener("click", () => tracking.leave());
   $("labNav").onclick = () => navigate(false);
   $("liveNav").onclick = () => (state ? navigate(true) : configure());
   $("newRace").onclick = () => configure();

@@ -51,7 +51,7 @@ function panel() {
  <div id="order" aria-label="Focus by last crossing order"></div>
  <div id="mapStatus" role="status"></div><div id="method" class="caption"></div>`;
 }
-function route(m) {
+export function route(m) {
   const { points, turns, cuts } = m;
   const paths = [0, ...cuts, 1].map((d) => Math.round(d * points.length));
   const loop = [...points, points[0]];

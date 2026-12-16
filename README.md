@@ -1,5 +1,11 @@
 # Apex Strategy Lab
 
+## Model 4
+
+Open **Engineer** for vehicle setup, timed endurance racing, strategy forecasts and historical checks. [Read the guide and limits](MODEL4.md). The earlier lab and Live Race remain available for comparison.
+
+For **4.2 multiclass**, choose an endurance series in Engineer. Select Spa for WEC or Road America and Daytona for IMSA. Set your starting position within your class and enter counts for up to 24 cars. The Timing filter controls the map too. Turn off Multiclass race to race your own class alone.
+
 Compare race strategies in dry and changing conditions on an iPad, phone or computer. The lab and Live Race run entirely in your browser. Defaults are illustrative. You can apply race pace and sector timing from a specific car, event and season. Tire, fuel and strategy behavior remains simulated.
 
 ## Models 3.1 and 3.2
@@ -63,7 +69,7 @@ Under **Advanced settings** you can name a custom circuit based on a preset, set
 
 In the dry lab each lap adds a baseline, average fuel mass times a coefficient, tire pace, warm-up and nonlinear degradation. After each pit visit, the next lap includes lane loss and stationary tire service once. The optimizer checks every legal compound sequence and split for each supported stop count. A race that exceeds fuel or tire limits cannot win.
 
-Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. Models through 3.2 are implemented. Racing remains single-class and lap-based. Refueling, timed finishes and large user-configurable Monte Carlo studies are planned.
+Read [Model assumptions](MODEL_ASSUMPTIONS.md) for equations, units, reference examples and limits. The [roadmap](ROADMAP.md) lists future work. The original lab remains single-class and lap-based. Engineer adds timed finishes and refueling.
 
 ## Update the website
 
