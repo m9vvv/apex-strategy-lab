@@ -23,7 +23,9 @@ Responsive browser lab, eight editable dry race presets, deterministic lap simul
 - Live track map with eight circuit outlines, shared clock, driver and turn filters, pit projection and playback controls.
 - Optional event-specific pace and sector profiles for F1, WEC and IMSA. See [source coverage and checks](SOURCES.md). The single-model field still uses simulated tire, fuel and pit behavior.
 
-## Phase 4 • Endurance racing — planned
+## Phase 4 • Engineer shipped in 4.0, 4.1, 4.3 and 4.4
+
+See [implementation and limits](MODEL4.md). Multiclass traffic and class positions remain planned for 4.2.
 
 - Configurable GT3, GTP, Hypercar and prototype rules, timed finishes, multiclass closing speeds and class positions. Fuel-limited stints, capacity, flow, single/double tire stints, optional concurrent service, repairs and short versus full fills.
 - Road America six-hour GTP scenario at lap 74. Compare pitting now with four more laps. Check 74.4 kg / 2.5 kg/s = 29.76 s and the isolated caution benefit 0.18 × 24 s = 4.32 s.
